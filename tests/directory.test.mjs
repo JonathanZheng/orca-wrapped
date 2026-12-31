@@ -66,6 +66,7 @@ test('the skill runs the command that the repository installs', () => {
 test('gives the listing its documentation, support and privacy links', () => {
   const plugin = JSON.parse(read(folder, '.claude-plugin', 'plugin.json'));
   const repository = 'https://github.com/JonathanZheng/orca-wrapped';
+  assert.equal(plugin.displayName, 'Orca Wrapped');
   assert.equal(plugin.documentationUrl, `${repository}#readme`);
   assert.equal(plugin.supportUrl, `${repository}/issues`);
   assert.equal(plugin.privacyPolicyUrl, `${repository}#privacy`);
