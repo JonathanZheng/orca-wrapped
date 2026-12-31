@@ -100,3 +100,11 @@ test('gives the listing its documentation, support and privacy links', () => {
   assert.match(privacy, /author collects nothing/);
   assert.match(privacy, /until you delete them/);
 });
+
+// The directory's readers install what the readme names, so it has to be code that cannot change under them.
+test('the install command names one commit', () => {
+  const section = read(root, 'README.md').split(/^### Install the command$/m)[1].split(/^\*\*/m)[0];
+  const urls = section.match(/https:\/\/\S+\.tar\.gz/g);
+  assert.equal(urls.length, 1);
+  assert.match(urls[0], /^https:\/\/github\.com\/JonathanZheng\/orca-wrapped\/archive\/[0-9a-f]{40}\.tar\.gz$/);
+});

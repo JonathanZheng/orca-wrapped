@@ -14,5 +14,8 @@ Each rule comes from a mistake made here. Where a check enforces it, the check i
 - A test that changes the machine, such as registering a file type, runs only behind its own opt-in variable and undoes the change.
 - Run a program directly, without a shell, where you can. npm on Windows is a batch file and needs one: pass `npm.cmd` unquoted so that it is found on PATH, quote every argument, and pass resolved folder paths with no trailing backslash (other than a drive root). A quoted `"npm.cmd"` looks for npm in the current folder, and a trailing backslash escapes the closing quote.
 
+## The `orca-wrapped` command
+- The install command in the README names one commit. After a change to the program or `package.json`, move it to the merged commit in a follow-up pull request. A commit cannot name itself. Check: `tests/directory.test.mjs` (that it names a commit, not that it is the newest).
+
 ## Pull requests
 - Check that a pull request is still open before pushing to its branch. A fix pushed after a merge never reaches `main`.

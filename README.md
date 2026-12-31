@@ -51,8 +51,10 @@ Name only the agents you use. Then ask your agent for your "orca wrapped".
 This gives you an `orca-wrapped` command. The plugin in the Claude plugin directory holds instructions only and runs it, so install it if you added the plugin from there:
 
 ```bash
-npm install -g https://github.com/JonathanZheng/orca-wrapped/archive/refs/heads/main.tar.gz
+npm install -g https://github.com/JonathanZheng/orca-wrapped/archive/2e6de64f936beb630293f66898ec425ff795d0ff.tar.gz
 ```
+
+The address names one commit, so you can [read the exact code](https://github.com/JonathanZheng/orca-wrapped/tree/2e6de64f936beb630293f66898ec425ff795d0ff) before you install it.
 
 Run `orca-wrapped --demo` to check it. Remove it with `npm uninstall -g orca-wrapped`.
 
