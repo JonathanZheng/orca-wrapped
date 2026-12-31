@@ -1,0 +1,6 @@
+coverage:
+  status:
+    patch:
+      default:
+        # Every line and branch a change adds runs in a test. A partly run line counts against this.
+        target: 100%

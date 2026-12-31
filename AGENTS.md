@@ -11,6 +11,7 @@ Each rule comes from a mistake made here. Where a check enforces it, the check i
 - Break the thing a new test checks and watch the test fail. Two browser tests once passed with the feature broken.
 - Saved results must not use a name that `.gitignore` covers, such as `summary.json`. Check: `tests/repository.test.mjs`.
 - Run the suites from a fresh clone before pushing when you add files that tests read.
+- Every line and branch a change adds runs in a test. A half run line once passed Codecov's default patch check. Check: `codecov/patch`, set to 100% in `codecov.yml`.
 - A test that changes the machine, such as registering a file type, runs only behind its own opt-in variable and undoes the change.
 - Run a program directly, without a shell, where you can. npm on Windows is a batch file and needs one: pass `npm.cmd` unquoted so that it is found on PATH, quote every argument, and pass resolved folder paths with no trailing backslash (other than a drive root). A quoted `"npm.cmd"` looks for npm in the current folder, and a trailing backslash escapes the closing quote.
 
