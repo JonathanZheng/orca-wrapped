@@ -46,7 +46,17 @@ npx skills add JonathanZheng/orca-wrapped --skill orca-wrapped -g -a claude-code
 
 Name only the agents you use. Then ask your agent for your "orca wrapped".
 
-**Without an agent**, from a copy of this repository:
+### Install the command
+
+This gives you an `orca-wrapped` command. The plugin in the Claude plugin directory holds instructions only and runs it, so install it if you added the plugin from there:
+
+```bash
+npm install -g https://github.com/JonathanZheng/orca-wrapped/archive/refs/heads/main.tar.gz
+```
+
+Run `orca-wrapped --demo` to check it. Remove it with `npm uninstall -g orca-wrapped`.
+
+**Without installing anything**, from a copy of this repository:
 
 ```bash
 node skills/orca-wrapped/scripts/wrapped.mjs
