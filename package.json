@@ -7,5 +7,5 @@
   "repository": "github:JonathanZheng/orca-wrapped",
   "bin": { "orca-wrapped": "skills/orca-wrapped/scripts/wrapped.mjs" },
   "files": ["skills/orca-wrapped/"],
-  "engines": { "node": ">=22.13" }
+  "engines": { "node": ">=22.13.0 <23 || >=23.4.0" }
 }

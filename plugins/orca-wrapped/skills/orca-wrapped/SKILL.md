@@ -13,7 +13,7 @@ Builds a story page from the Orca data on this computer and opens it in the brow
 orca-wrapped
 ```
 
-It prints the path of the story and opens it.
+It prints the path of the story and opens it. The story is built on this computer and the command uploads nothing, but what it prints is read by you, so it reaches your model provider.
 
 If there is no such command, stop. Tell the person it is not installed yet and give them this link:
 https://github.com/JonathanZheng/orca-wrapped#install-the-command

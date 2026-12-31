@@ -26,9 +26,9 @@ A story you tap through in your browser, with music and a guess the number quiz:
 
 The plugin runs one program on your computer, the `orca-wrapped` command. That command only reads Orca's files. Nothing is uploaded, nothing is collected by the author, and the story page works offline.
 
-It writes `orca.wrapped.html` and `summary.json` to `orca-wrapped-report` in your home folder and opens the story in your browser. Both files can hold the folder names of your projects, so look before you send either one to someone. The share card never shows project names. The files stay on your computer until you delete them.
+It writes `orca.wrapped.html` and `summary.json` to `orca-wrapped-report` in your home folder and opens the story in your browser. Both files can hold the folder names of your projects, so look before you send either one to someone. The share card never shows project names. The demo writes `demo.wrapped.html` and `demo-summary.json`, so it never replaces your own story. The files stay on your computer until you delete them.
 
-Claude sees what the command prints: the path of the story, which usually includes your account name, and the names of any data it could not read. That output goes to Claude's provider like anything else Claude reads. Your numbers and project names are not in it.
+The story is built on your computer, but Claude sees what the command prints: the path of the story and the names of any data it could not read. The path includes the folder the story was written to, so it usually holds your account name, and any name in a folder you pick with `--out`. That output goes to Claude's provider like anything else Claude reads. The command does not print your numbers or project labels from Orca.
 
 ## Credits and licence
 

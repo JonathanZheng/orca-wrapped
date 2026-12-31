@@ -5,30 +5,38 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isSupported } from '../skills/orca-wrapped/scripts/node-version.mjs';
+
+/** Enough of a version range for ours: choices split by ||, each a list of >= and < bounds. */
+function satisfies(version, range) {
+  const number = (text) => [...text.split('.'), 0, 0].slice(0, 3).reduce((sum, part) => sum * 1000 + Number(part), 0);
+  return range.split('||').some((choice) =>
+    choice.trim().split(/\s+/).every((bound) => {
+      const [, sign, limit] = /^(>=|<)(.+)$/.exec(bound);
+      return sign === '<' ? number(version) < number(limit) : number(version) >= number(limit);
+    }),
+  );
+}
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const folder = path.join(root, 'plugins', 'orca-wrapped');
 const read = (...parts) => fs.readFileSync(path.join(...parts), 'utf8');
 
-const IMAGES = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico'];
-const TEXT = ['.md', '.txt', '.json', '.yml', '.yaml'];
 const entries = () => fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((e) => !e.isDirectory());
 
-test('holds only the file types the directory accepts from anyone', () => {
-  let bytes = 0;
+// A short list, so that a new file is a decision and not an accident. The icon is compared below.
+test('holds these files and no others, as plain text apart from the icon', () => {
+  const found = entries().map((e) => path.relative(folder, path.join(e.parentPath, e.name)).split(path.sep).join('/'));
+  assert.deepEqual(found.sort(), ['.claude-plugin/icon.png', '.claude-plugin/plugin.json', 'LICENSE', 'README.md', 'skills/orca-wrapped/SKILL.md']);
   for (const entry of entries()) {
-    const file = path.join(entry.parentPath, entry.name);
-    const extension = path.extname(entry.name).toLowerCase();
     assert.ok(entry.isFile(), `${entry.name} is not a regular file`);
-    assert.ok([...IMAGES, ...TEXT].includes(extension) || entry.name === 'LICENSE', `${entry.name} is not allowed`);
-    if (IMAGES.includes(extension)) continue;
-    const content = fs.readFileSync(file);
-    bytes += content.length;
+    if (entry.name === 'icon.png') continue;
+    const content = fs.readFileSync(path.join(entry.parentPath, entry.name));
+    assert.ok(content.length < 256 * 1024, `${entry.name} is too large`);
     assert.ok(!content.includes(0), `${entry.name} holds a NUL byte`);
     assert.equal(Buffer.from(content.toString('utf8')).compare(content), 0, `${entry.name} is not UTF-8`);
     assert.ok(!content.toString().startsWith('#!'), `${entry.name} starts with #!`);
   }
-  assert.ok(bytes < 256 * 1024);
 });
 
 test('has the manifest, readme, licence and icon a listing needs', () => {
@@ -42,12 +50,15 @@ test('has the manifest, readme, licence and icon a listing needs', () => {
   assert.ok(icon(folder).equals(icon(root)));
 });
 
-// The person installs the program themselves. Nothing here may fetch it, or read a key from their machine.
-test('neither installs anything nor reads a variable', () => {
-  for (const entry of entries().filter((e) => e.name.endsWith('.md'))) {
-    const text = read(entry.parentPath, entry.name);
-    assert.doesNotMatch(text, /\b(npm|npx|pnpm|yarn|bun|brew|pip|uvx?|git|curl|wget)\s+(i|install|add|exec|clone|run|x)\b/, entry.name);
-    assert.doesNotMatch(text, /\$[A-Za-z_{(]|!`/, entry.name);
+// The person installs the program themselves. The one instruction to run anything is the command itself.
+test('tells the agent to run the command and nothing else', () => {
+  for (const [file, commands] of [['skills/orca-wrapped/SKILL.md', ['orca-wrapped\n']], ['README.md', []]]) {
+    const text = read(folder, ...file.split('/'));
+    const blocks = [...text.matchAll(/^ *(?:```|~~~)[^\n]*\n([\s\S]*?)^ *(?:```|~~~)/gm)].map((match) => match[1]);
+    assert.deepEqual(blocks, commands, file);
+    assert.doesNotMatch(text, /^( {4}|\t)/m, `${file} has an indented block`);
+    assert.doesNotMatch(text, /\b(npm|npx|pnpm|yarn|bunx?|deno|brew|pipx?|uvx?|curl|wget|git clone)\b/i, file);
+    assert.doesNotMatch(text, /\$[A-Za-z_{(]|!`/, file);
   }
 });
 
@@ -55,7 +66,11 @@ test('the skill runs the command that the repository installs', () => {
   const skill = read(folder, 'skills', 'orca-wrapped', 'SKILL.md');
   assert.match(skill, /^---\nname: orca-wrapped\ndescription: [^\n]+\n---\n/);
   assert.match(skill, /```bash\norca-wrapped\n```/);
-  const bin = JSON.parse(read(root, 'package.json')).bin['orca-wrapped'];
+  const { bin: { 'orca-wrapped': bin }, engines } = JSON.parse(read(root, 'package.json'));
+  // npm takes the same versions the command does.
+  for (const version of ['22.12.0', '22.13.0', '22.99.0', '23.0.0', '23.3.0', '23.4.0', '24.0.0']) {
+    assert.equal(satisfies(version, engines.node), isSupported(version), version);
+  }
   assert.ok(read(root, bin).startsWith('#!/usr/bin/env node\n'));
   // The link both files give has to lead to a heading in the repository's readme.
   const link = 'https://github.com/JonathanZheng/orca-wrapped#install-the-command';
