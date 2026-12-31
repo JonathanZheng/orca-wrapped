@@ -24,32 +24,47 @@ test('hands the whole path to this system’s opener as one argument', () => {
   assert.deepEqual(call, [...expected, story]);
 });
 
-// Registers a made-up file type, so it only runs on a CI machine that is thrown away afterwards.
-const realWindows = process.platform === 'win32' && Boolean(process.env.CI);
+// Changes the machine's file types, so it only runs where the workflow says the machine is thrown away afterwards.
+const realWindows = process.platform === 'win32' && process.env.ORCA_TEST_REGISTER_FILE_TYPES === '1';
+
+/** Runs lines as a batch file, which saves quoting them for the command line. */
+function batch(file, ...lines) {
+  fs.writeFileSync(file, ['@echo off', ...lines, ''].join('\r\n'));
+  return spawnSync('cmd', ['/d', '/c', file], { encoding: 'utf8' });
+}
 
 test('Windows passes a path with a space through to the program for the file', { skip: !realWindows }, async () => {
   const tools = temp();
   const seen = path.join(tools, 'seen.txt');
   const script = path.join(tools, 'record.cjs');
-  fs.writeFileSync(script, "require('node:fs').writeFileSync(require('node:path').join(__dirname, 'seen.txt'), process.argv[2]);\n");
-  const register = path.join(tools, 'register.cmd');
+  // Written under another name first, so that the file is complete as soon as it is there.
   fs.writeFileSync(
-    register,
-    `@echo off\r\nassoc .orcaopentest=OrcaOpenTest\r\nftype OrcaOpenTest="${process.execPath}" "${script}" "%%1"\r\n`,
+    script,
+    "const fs = require('node:fs');\nconst out = require('node:path').join(__dirname, 'seen.txt');\nfs.writeFileSync(`${out}.part`, process.argv[2]);\nfs.renameSync(`${out}.part`, out);\n",
   );
-  const registered = spawnSync('cmd', ['/d', '/c', register], { encoding: 'utf8' });
-  assert.equal(registered.status, 0, registered.stderr);
+  const type = `orcatest${process.pid}${Date.now()}`;
+  try {
+    const registered = batch(
+      path.join(tools, 'register.cmd'),
+      `assoc .${type}=${type}`,
+      `ftype ${type}="${process.execPath}" "${script}" "%%1"`,
+    );
+    assert.equal(registered.status, 0, registered.stderr);
 
-  const folder = path.join(temp(), 'Jane Q Public');
-  fs.mkdirSync(folder);
-  const file = path.join(folder, 'story.orcaopentest');
-  fs.writeFileSync(file, 'x');
-  const [command, ...args] = launch().call;
-  spawnSync(command, [...args.slice(0, -1), file], { stdio: 'ignore' });
+    const folder = path.join(temp(), 'Jane Q Public');
+    fs.mkdirSync(folder);
+    const file = path.join(folder, `story.${type}`);
+    fs.writeFileSync(file, 'x');
+    const [command, ...args] = launch().call;
+    const launched = spawnSync(command, [...args.slice(0, -1), file], { stdio: 'ignore' });
+    assert.equal(launched.status, 0, String(launched.error));
 
-  for (let waited = 0; waited < 60_000 && !fs.existsSync(seen); waited += 500) {
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    for (let waited = 0; waited < 60_000 && !fs.existsSync(seen); waited += 500) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    assert.ok(fs.existsSync(seen), 'the program for the file never ran');
+    assert.equal(fs.realpathSync.native(fs.readFileSync(seen, 'utf8')), fs.realpathSync.native(file));
+  } finally {
+    batch(path.join(tools, 'unregister.cmd'), `assoc .${type}=`, `ftype ${type}=`);
   }
-  assert.ok(fs.existsSync(seen), 'the program for the file never ran');
-  assert.equal(fs.realpathSync.native(fs.readFileSync(seen, 'utf8')), fs.realpathSync.native(file));
 });

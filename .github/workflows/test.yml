@@ -22,7 +22,8 @@ jobs:
           --test-reporter=lcov --test-reporter-destination=lcov.info
           "tests/*.test.mjs"
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v7
+        # Pinned to a commit, as this step is handed a secret. v7.2.0.
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: lcov.info
@@ -43,3 +44,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: node --disable-warning=ExperimentalWarning --test "tests/*.test.mjs" "tests/compat/*.test.mjs"
+        env:
+          # One test changes the machine's file types, which is fine on a runner that is thrown away.
+          ORCA_TEST_REGISTER_FILE_TYPES: ${{ runner.os == 'Windows' && '1' || '0' }}

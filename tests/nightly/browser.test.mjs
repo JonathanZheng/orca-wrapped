@@ -44,11 +44,45 @@ async function open(summary, { size = PHONE, still = false } = {}) {
   await loaded;
 }
 
-/** Starts the story, pauses it and taps on until the named slide. Runs in the page. */
-function goTo(id) {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Waits for `check` to return something truthy, and returns it. */
+async function until(check, what, ms = 30_000) {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) {
+    const value = await check();
+    if (value) return value;
+  }
+  assert.fail(what);
+}
+
+/** Where a finger would press the button, once it is wholly on screen, visible and on top. */
+const spot = (selector) =>
+  until(
+    () =>
+      browser.run((s) => {
+        const el = document.querySelector(s);
+        const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
+        const [x, y] = [left + width / 2, top + height / 2];
+        const onScreen = width > 0 && height > 0 && left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight;
+        const seen = el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+        return onScreen && seen && el.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+      }, selector),
+    `${selector} cannot be tapped`,
+    5_000,
+  );
+
+async function tap(selector) {
+  const at = await spot(selector);
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await browser.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+  }
+}
+
+/** Starts the story unless it has been, pauses it and goes on to the named slide. Runs in the page. */
+function goTo(id, started) {
   const active = () => document.querySelector('.slide.active');
   const key = (k) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
-  document.querySelector('[data-start]').click();
+  if (!started) document.querySelector('[data-start]').click();
   key('p');
   for (let i = 0; i < 40 && active().dataset.id !== id; i++) key('ArrowRight');
   return active().dataset.id;
@@ -66,19 +100,16 @@ test('the demo has no errors and asks for nothing from the network', { skip }, a
 test('the card saves as a 1080 by 1920 PNG', { skip }, async () => {
   await open(demo);
   await browser.run(goTo, 'card');
-  const saved = await browser.run(
-    () =>
-      new Promise((resolve) => {
-        HTMLAnchorElement.prototype.click = function () {
-          const image = new Image();
-          const name = this.download;
-          image.onload = () => resolve({ name, width: image.naturalWidth, height: image.naturalHeight });
-          image.src = this.href;
-        };
-        document.querySelector('.slide.active [data-save]').click();
-      }),
-  );
-  assert.deepEqual(saved, { name: 'orca-wrapped.png', width: 1080, height: 1920 });
+  const folder = temp();
+  await browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
+  await tap('.slide.active [data-save]');
+  // Chrome downloads under another name and renames the file when it is complete.
+  const file = path.join(folder, 'orca-wrapped.png');
+  await until(() => fs.existsSync(file), 'nothing was downloaded');
+  const png = fs.readFileSync(file);
+  assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.equal(png.toString('latin1', 12, 16), 'IHDR');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1920]);
 });
 
 /** Every slide of the demo, with numbers in the hundreds of millions and the longest names. */
@@ -125,18 +156,22 @@ test('no slide runs off a 360 by 640 screen, however big the values', { skip }, 
 });
 
 test('with reduced motion, a slide waits to be tapped', { skip }, async () => {
-  // The same wait with motion on shows that the slide would otherwise have moved on.
-  const after9Seconds = async (still) => {
+  const secondSlide = async (still) => {
     await open(demo, { still });
     await browser.run(() => {
       document.querySelector('[data-start]').click();
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     });
-    await new Promise((resolve) => setTimeout(resolve, 9000));
-    return browser.run(() => document.querySelector('.slide.active').dataset.id);
   };
-  assert.equal(await after9Seconds(true), 'agent-time');
-  assert.notEqual(await after9Seconds(false), 'agent-time');
+  const current = () => browser.run(() => document.querySelector('.slide.active').dataset.id);
+  // With motion on, time how long this machine takes to move on by itself, then wait that long and more.
+  await secondSlide(false);
+  const started = Date.now();
+  await until(async () => (await current()) !== 'agent-time', 'the slide never moved on with motion on', 60_000);
+  const took = Date.now() - started;
+  await secondSlide(true);
+  await sleep(took + 3000);
+  assert.equal(await current(), 'agent-time');
 });
 
 test('after Play again the quiz can be answered again', { skip }, async () => {
@@ -153,10 +188,9 @@ test('after Play again the quiz can be answered again', { skip }, async () => {
   assert.equal(verdict, 'You guessed it.');
 });
 
-test('at 640 by 360, Start and Save are on screen', { skip }, async () => {
+test('at 640 by 360, Start and Save can be tapped', { skip }, async () => {
   await open(demo, { size: { width: 640, height: 360 }, still: true });
-  const bottomOf = (selector) => document.querySelector(selector).getBoundingClientRect().bottom;
-  assert.ok((await browser.run(bottomOf, '[data-start]')) <= 360, 'Start');
-  await browser.run(goTo, 'card');
-  assert.ok((await browser.run(bottomOf, '.slide.active [data-save]')) <= 360, 'Save');
+  await tap('[data-start]');
+  assert.equal(await browser.run(goTo, 'card', true), 'card');
+  await spot('.slide.active [data-save]');
 });

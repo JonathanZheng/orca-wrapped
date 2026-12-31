@@ -21,7 +21,14 @@ function finds(data, options) {
   assert.equal(JSON.parse(fs.readFileSync(path.join(out, 'summary.json'), 'utf8')).stats.agentsSpawned, 120);
 }
 
-const install = (folder) => copyFolder(makeOrcaDir(fullOrca()), folder);
+const install = (folder, spec = fullOrca()) => copyFolder(makeOrcaDir(spec), folder);
+
+/** Data with another count, so that reading the wrong folder shows. */
+function other() {
+  const spec = fullOrca();
+  spec['orca-stats.json'].aggregates.totalAgentsSpawned = 7;
+  return spec;
+}
 
 test('finds the data where Orca keeps it on this system', () => {
   const home = temp();
@@ -29,14 +36,17 @@ test('finds the data where Orca keeps it on this system', () => {
   finds('default place', { home });
 });
 
+// The usual place holds other data in these, so falling back to it fails the test.
 test('follows XDG_CONFIG_HOME on Linux', { skip: process.platform !== 'linux' }, () => {
-  const config = temp();
+  const [home, config] = [temp(), temp()];
+  install(PLACES.linux(home), other());
   install(path.join(config, 'orca'));
-  finds('XDG_CONFIG_HOME', { env: { XDG_CONFIG_HOME: config } });
+  finds('XDG_CONFIG_HOME', { home, env: { XDG_CONFIG_HOME: config } });
 });
 
 test('ORCA_WRAPPED_DATA_DIR wins over the usual place', () => {
-  const folder = temp();
+  const [home, folder] = [temp(), temp()];
+  install(PLACES[process.platform](home), other());
   install(folder);
-  finds('ORCA_WRAPPED_DATA_DIR', { env: { ORCA_WRAPPED_DATA_DIR: folder } });
+  finds('ORCA_WRAPPED_DATA_DIR', { home, env: { ORCA_WRAPPED_DATA_DIR: folder } });
 });
