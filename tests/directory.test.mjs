@@ -24,13 +24,20 @@ const read = (...parts) => fs.readFileSync(path.join(...parts), 'utf8');
 
 const entries = () => fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((e) => !e.isDirectory());
 
-// A short list, so that a new file is a decision and not an accident. The icon is compared below.
+// A short list, so that a new file is a decision and not an accident. The images are compared below.
 test('holds these files and no others, as plain text apart from the icon', () => {
   const found = entries().map((e) => path.relative(folder, path.join(e.parentPath, e.name)).split(path.sep).join('/'));
-  assert.deepEqual(found.sort(), ['.claude-plugin/icon.png', '.claude-plugin/plugin.json', 'LICENSE', 'README.md', 'skills/orca-wrapped/SKILL.md']);
+  assert.deepEqual(found.sort(), [
+    '.claude-plugin/icon.png',
+    '.claude-plugin/plugin.json',
+    'LICENSE',
+    'README.md',
+    'screenshot.jpeg',
+    'skills/orca-wrapped/SKILL.md',
+  ]);
   for (const entry of entries()) {
     assert.ok(entry.isFile(), `${entry.name} is not a regular file`);
-    if (entry.name === 'icon.png') continue;
+    if (/\.(png|jpeg)$/.test(entry.name)) continue;
     const content = fs.readFileSync(path.join(entry.parentPath, entry.name));
     assert.ok(content.length < 256 * 1024, `${entry.name} is too large`);
     assert.ok(!content.includes(0), `${entry.name} holds a NUL byte`);
@@ -48,6 +55,9 @@ test('has the manifest, readme, licence and icon a listing needs', () => {
   assert.equal(read(folder, 'LICENSE'), read(root, 'LICENSE'));
   const icon = (base) => fs.readFileSync(path.join(base, '.claude-plugin', 'icon.png'));
   assert.ok(icon(folder).equals(icon(root)));
+  // The listing shows the screenshot the repository already has, which is made from invented data.
+  assert.ok(fs.readFileSync(path.join(folder, 'screenshot.jpeg')).equals(fs.readFileSync(path.join(root, 'docs', 'screenshots', 'story-page.jpeg'))));
+  assert.match(read(folder, 'README.md'), /^!\[[^\]]+\]\(screenshot\.jpeg\)$/m);
 });
 
 // The person installs the program themselves. The one instruction to run anything is the command itself.

@@ -5,7 +5,7 @@
 
 A Wrapped style recap of how you used [Orca](https://orca.dev), built from data on your own computer. Unofficial: it is not made or endorsed by the Orca team.
 
-![Four slides from the story, made from invented demo data](docs/screenshots/story-page.jpeg)
+![Five screens from the story, made from invented demo data](docs/screenshots/story-page.jpeg)
 
 ## What you get
 

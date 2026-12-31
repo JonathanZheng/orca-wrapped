@@ -1,26 +1,26 @@
 # Orca Wrapped
 
-A Wrapped style recap of how you used [Orca](https://orca.dev), built from data on your own computer. Unofficial: it is not made or endorsed by the Orca team.
+A Wrapped style recap of how you used [Orca](https://orca.dev): a story you tap through in your browser, built on your computer from your own data. Unofficial: it is not made or endorsed by the Orca team.
 
-## Before you start
-
-This plugin holds instructions only. It runs the `orca-wrapped` command, which you install yourself from the project's repository. The plugin directory does not review that program.
-
-Follow [Install the command](https://github.com/JonathanZheng/orca-wrapped#install-the-command). It needs [Node](https://nodejs.org) 22.13 or later (on Node 23, 23.4 or later).
-
-## Use it
-
-Ask Claude for your "orca wrapped". To see an example first, ask for the demo, which uses invented numbers.
+![Five screens from the story, made from invented demo data](screenshot.jpeg)
 
 ## What you get
 
-A story you tap through in your browser, with music and a guess the number quiz:
+A story with music and a guess the number quiz:
 
 - how many agents you spawned and how long they worked
 - your biggest pod: the most assignments open at once
 - your top agents, models and projects, and where your tokens went
 - your longest task, busiest day, how assignments ended and how late you work
 - your Orca type, and a share card where you pick up to three numbers
+
+## Set up
+
+This plugin holds instructions only. The story is built by the `orca-wrapped` command, which you install yourself from the project's repository. The plugin directory does not review that program.
+
+1. Add this plugin.
+2. [Install the command](https://github.com/JonathanZheng/orca-wrapped#install-the-command). It needs [Node](https://nodejs.org) 22.13 or later (on Node 23, 23.4 or later).
+3. Ask Claude for your "orca wrapped". To see an example first, ask for the demo, which uses invented numbers.
 
 ## Privacy
 
