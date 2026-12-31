@@ -59,12 +59,13 @@ const usageRow = (day, tokens, project) => ({
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
 });
-const usageSession = (id, day, mixed) => ({
+const usageSession = (id, day, mixed, { first = day, tokens = 1 } = {}) => ({
   sessionId: id,
+  firstTimestamp: `${first}T11:00:00.000Z`,
   lastTimestamp: `${day}T12:00:00.000Z`,
   hasMixedModels: mixed,
-  totalInputTokens: 1,
-  totalOutputTokens: 1,
+  totalInputTokens: tokens,
+  totalOutputTokens: 0,
   totalCacheReadTokens: 0,
   totalCacheWriteTokens: 0,
 });
@@ -172,7 +173,7 @@ test('without a year everything is counted, as before', () => {
 test('a year is cut in the time zone of the person', () => {
   const spec = { 'orchestration.db': orchestration([{ ...dispatch('new1', NEW), dispatched_at: '2025-12-31 23:30:00', completed_at: '2025-12-31T23:45:00.000Z' }]) };
   assert.equal(read(spec, 2026, 'Asia/Tokyo').orchestration.dispatches, 1);
-  assert.equal(read(spec, 2026, 'UTC').orchestration, undefined);
+  assert.equal(read(spec, 2026, 'UTC').orchestration.dispatches, 0);
 });
 
 // Orca does not say when the totals last grew, but it cannot have been after the file was last written.
@@ -219,4 +220,86 @@ test('a year with nothing in it has no sections and no warnings', () => {
   const s = read(both(), 2024);
   assert.deepEqual([s.orchestration, s.usage, s.sessions, s.journal, s.prs, s.personality], Array(6).fill(undefined));
   assert.deepEqual(s.skipped, []);
+});
+
+test('queued messages need proof that they are from the year', () => {
+  const queue = { columns: ['state'], rows: [{ state: 'dispatched' }] };
+  // A card and nothing dated at all.
+  const bare = read({ 'agent-session-domain.db': { ...chats({ days: [] }), journal_queue_cards: queue } }, 2025);
+  assert.equal(bare.journal, undefined);
+  assert.deepEqual(bare.leftOut, ['queue']);
+  // An older chat that left no visible items.
+  const spec = chats({ days: [NEW] });
+  spec.agent_session_records.rows.push({ session_id: OLD, record_json: JSON.stringify({ sessionId: OLD, createdAt: ms(OLD) }) });
+  assert.equal(read({ 'agent-session-domain.db': spec }, 2026).journal.queued, 0);
+});
+
+const record = (sessionId, day, ...handles) => ({
+  session_id: sessionId,
+  record_json: JSON.stringify({
+    sessionId,
+    createdAt: ms(day),
+    providerHandleChain: handles.map((id) => ({ handle: { provider: 'claude', sessionId: id } })),
+  }),
+});
+
+test("the worker share of a year counts that year's workers and sessions", () => {
+  const spec = {
+    'orchestration.db': orchestration([dispatch('old1', OLD), dispatch('new1', NEW)]),
+    'agent-session-domain.db': {
+      agent_session_records: {
+        columns: ['session_id', 'record_json'],
+        rows: [record('old1', OLD, 'reused'), record('new1', NEW, 'worker', 'spanning'), record('lead', NEW, 'lead')],
+      },
+    },
+    'orca-claude-usage.json': {
+      sessions: [
+        usageSession('reused', NEW, false, { tokens: 10 }),
+        usageSession('worker', NEW, false, { tokens: 20 }),
+        usageSession('lead', NEW, false, { tokens: 30 }),
+        // Its tokens are a lifetime total, so there is no telling how many are this year's.
+        usageSession('spanning', NEW, true, { first: OLD, tokens: 1000 }),
+      ],
+      dailyAggregates: [usageRow(NEW, 7, 'new-project')],
+    },
+  };
+  const s = read(spec, 2026);
+  assert.deepEqual(s.workerShare, { matchedTokens: 60, workerTokens: 20, totalTokens: 60 });
+  assert.equal(s.usage.mixedModelSessions, 0);
+  assert.deepEqual(s.leftOut, ['spanning']);
+  assert.equal(read(spec).usage.mixedModelSessions, 1);
+});
+
+test('work carried over from December shows in a year with no new assignment', () => {
+  const carried = { ...dispatch('old1', '2025-12-31'), dispatched_at: '2025-12-31 23:00:00', completed_at: '2026-01-01T01:00:00.000Z' };
+  const s = read({ 'orchestration.db': orchestration([carried]), 'orca-claude-usage.json': usage }, 2026);
+  const o = s.orchestration;
+  assert.deepEqual([o.dispatches, o.runs, o.biggestRun, o.tasks, o.escalations], [0, 0, 0, 1, 1]);
+  assert.equal(o.peakOverlap, 1);
+  assert.deepEqual(o.dailyPeaks, [{ day: '2026-01-01', peak: 1 }]);
+  assert.deepEqual(s.coverage.orchestration, { from: '2026-01-01', to: '2026-01-01' });
+  // With no assignment of its own, the year says nothing about how this person runs agents.
+  assert.notEqual(s.personality?.id, 'lone-hunter');
+});
+
+test('totals are left out when the file time cannot be right', () => {
+  // Written before the first event it holds, and written after now.
+  for (const lastWritten of ['2026-04-01', '2027-01-05']) {
+    const s = totals(NEW, lastWritten, 2026);
+    assert.equal(s.stats, undefined, lastWritten);
+    assert.deepEqual(s.leftOut, ['stats'], lastWritten);
+  }
+});
+
+test('passed checks alone still date a year', () => {
+  const spec = chats({ days: [NEW] });
+  spec.pr_chat_actions.rows = [];
+  const s = read({ 'agent-session-domain.db': spec }, 2026);
+  assert.deepEqual(s.coverage.prs, { from: NEW, to: NEW });
+});
+
+test('a year between two busy ones, with no agent at work, has no pod days', () => {
+  const spec = { 'orchestration.db': orchestration([dispatch('old1', '2024-06-01'), dispatch('new1', NEW)]) };
+  const o = read(spec, 2025).orchestration;
+  assert.deepEqual([o.dispatches, o.tasks, o.peakOverlap, o.dailyPeaks], [0, 1, 0, []]);
 });

@@ -79,7 +79,8 @@ function read(db, timeZone, now, year) {
     .map((r) => ({ ...r, start: parseUtc(r.dispatched_at), end: parseUtc(r.completed_at) }));
   const inside = inYear(year, timeZone);
   const rows = year ? all.filter((r) => inside(r.start)) : all;
-  if (!rows.length) return null;
+  // A year can hold work, tasks or messages without starting an assignment, so that is judged further down.
+  if (!year && !rows.length) return null;
 
   const byId = new Map(all.map((r) => [r.id, r]));
   const ids = new Set(rows.map((r) => r.id));
@@ -111,13 +112,17 @@ function read(db, timeZone, now, year) {
       .filter(Boolean),
   );
 
+  const written = (types.get('escalation') ?? 0) + (types.get('handoff') ?? 0);
+  if (!rows.length && !dailyPeaks.length && !tasks.length && !written) return null;
   const sortedDays = [...days.keys()].sort();
+  // With no assignment started, the days still worked date the section.
+  const covered = sortedDays.length ? sortedDays : dailyPeaks.map((d) => d.day);
   return {
     section: {
       runs: new Set(rows.map((r) => r.run_id)).size,
       tasks: tasks.length,
       dispatches: rows.length,
-      biggestRun: Math.max(...countBy(rows.map((r) => r.run_id)).values()),
+      biggestRun: Math.max(0, ...countBy(rows.map((r) => r.run_id)).values()),
       peakOverlap: peak,
       dailyPeaks,
       encores: rows.filter((r) => {
@@ -139,7 +144,7 @@ function read(db, timeZone, now, year) {
         .slice(0, 3)
         .map(([agent, dispatches]) => ({ agent, dispatches })),
     },
-    coverage: sortedDays.length ? { from: sortedDays[0], to: sortedDays.at(-1) } : null,
+    coverage: covered.length ? { from: covered[0], to: covered.at(-1) } : null,
   };
 }
 

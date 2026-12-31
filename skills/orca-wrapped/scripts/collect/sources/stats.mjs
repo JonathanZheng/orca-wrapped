@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { dayOf, inYear } from '../time.mjs';
 
+// Leeway for a clock that is a little off.
+const DAY_MS = 86_400_000;
+
 const isCount = (n) => Number.isInteger(n) && n >= 0;
 
 // A number that cannot be true means the file no longer means what we think it does.
@@ -23,9 +26,12 @@ export function collect(orcaDir, { timeZone, now, year }) {
   }
   // These are running totals, so they are a year's own only if everything in them happened in it.
   // Orca does not date the latest of them, but it cannot be newer than the file.
-  const last = year ? Math.min(fs.statSync(file).mtimeMs, now) : now;
+  const written = year ? fs.statSync(file).mtimeMs : now;
+  const last = Math.min(written, now);
   const inside = inYear(year, timeZone);
-  if (!inside(a.firstEventAt) || !inside(last)) return { sections: {}, coverage: {}, leftOut: ['stats'] };
+  // A file written before its own first event, or later than now, cannot date anything.
+  const impossible = written < a.firstEventAt || written > now + DAY_MS;
+  if (impossible || !inside(a.firstEventAt) || !inside(last)) return { sections: {}, coverage: {}, leftOut: ['stats'] };
   return {
     sections: {
       stats: {

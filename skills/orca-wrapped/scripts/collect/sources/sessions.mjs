@@ -33,9 +33,10 @@ function journalOfYear(db, { timeZone, year }) {
     .all();
   const rows = all.filter((r) => inside(r.at));
   const count = (kind, role) => rows.filter((r) => r.kind === kind && (!role || r.role === role)).length;
-  // Queued messages have no date, so they are this year's only if every chat is.
+  // Queued messages have no date, so counting them takes proof: dated chats, and none from another year.
   const waiting = db.prepare(QUEUED).get().n;
-  const queued = rows.length === all.length ? waiting : 0;
+  const proven = rows.length > 0 && rows.length === all.length && recordsOf(db).every((r) => inside(r.createdAt));
+  const queued = proven ? waiting : 0;
   const value = {
     toolCalls: count('tool-call'),
     messagesReceived: count('message', 'user'),
@@ -93,7 +94,7 @@ function prs(db, { timeZone, year }) {
   };
   if (!Object.values(value).some(Boolean)) return null;
   const span = year
-    ? spanOf(actions.map((r) => r.observed_at), timeZone)
+    ? spanOf([...actions, ...checks.filter((r) => r.verdict === 'success')].map((r) => r.observed_at), timeZone)
     : (({ first, last }) => spanOf([first, last], timeZone))(
         db.prepare('SELECT min(observed_at) AS first, max(observed_at) AS last FROM pr_chat_actions').get(),
       );
@@ -118,7 +119,7 @@ function usageSessions(orcaDir) {
       const at = Date.parse(s?.lastTimestamp);
       // A missing field would shrink the totals without anyone noticing.
       if (!Number.isFinite(tokens) || tokens < 0 || Number.isNaN(at) || typeof s.sessionId !== 'string') throw unexpected();
-      return { key: `${agent}:${s.sessionId}`, tokens, at };
+      return { key: `${agent}:${s.sessionId}`, tokens, at, first: Date.parse(s.firstTimestamp) };
     });
   });
 }
@@ -152,24 +153,31 @@ function workerShare(db, { orcaDir, timeZone, year }) {
   } finally {
     orchestration.close();
   }
-  const starts = dispatches.map((d) => parseUtc(d.at)).filter((t) => t !== null && inside(t));
+  const own = year ? dispatches.filter((d) => inside(parseUtc(d.at))) : dispatches;
+  const starts = own.map((d) => parseUtc(d.at)).filter((t) => t !== null);
   if (!starts.length) return null;
   const since = starts.reduce((a, b) => Math.min(a, b));
-  const workers = new Set(dispatches.map((d) => d.session).filter(Boolean));
+  const workers = new Set(own.map((d) => d.session).filter(Boolean));
   const ids = orcaSessionIds(recordsOf(db));
 
   const value = { matchedTokens: 0, workerTokens: 0, totalTokens: 0 };
   const times = [since];
-  for (const { key, tokens, at } of usageSessions(orcaDir)) {
+  const leftOut = [];
+  for (const { key, tokens, at, first } of usageSessions(orcaDir)) {
     if (!(at >= since) || (year && !inside(at))) continue;
+    const orcaSession = ids.get(key);
+    // Its tokens are a lifetime total, so a session that began in another year cannot be counted.
+    if (year && !inside(first)) {
+      if (orcaSession) leftOut.push('spanning');
+      continue;
+    }
     times.push(at);
     value.totalTokens += tokens;
-    const orcaSession = ids.get(key);
     if (orcaSession) value.matchedTokens += tokens;
     if (workers.has(orcaSession)) value.workerTokens += tokens;
   }
-  if (!value.matchedTokens) return null;
-  return { value, span: { from: dayOf(since, timeZone), to: spanOf(times, timeZone).to } };
+  if (!value.matchedTokens) return { leftOut };
+  return { value, span: { from: dayOf(since, timeZone), to: spanOf(times, timeZone).to }, leftOut };
 }
 
 const PARTS = { sessions, journal, prs, workerShare };

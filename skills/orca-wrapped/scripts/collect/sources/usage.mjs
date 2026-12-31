@@ -34,6 +34,7 @@ export function collect(orcaDir, { timeZone, year } = {}) {
   const projects = new Map();
   const days = new Set();
   let mixedModelSessions = 0;
+  let spanning = false;
 
   for (const [agent, fields] of Object.entries(AGENTS)) {
     const file = path.join(orcaDir, `orca-${agent}-usage.json`);
@@ -63,7 +64,11 @@ export function collect(orcaDir, { timeZone, year } = {}) {
       const label = cleanLabel(row.projectLabel);
       if (label) add(projects, label, total);
     }
-    mixedModelSessions += usage.sessions.filter((s) => s.hasMixedModels).length;
+    // Whether a session switched model is known only for the whole of it, so it must have started in the year too.
+    for (const session of usage.sessions.filter((s) => s.hasMixedModels)) {
+      if (inside(Date.parse(session.firstTimestamp)) || !year) mixedModelSessions += 1;
+      else spanning = true;
+    }
     byAgent.push({ agent, tokens, sessions: usage.sessions.length });
   }
 
@@ -84,5 +89,6 @@ export function collect(orcaDir, { timeZone, year } = {}) {
     },
     coverage: sorted.length ? { usage: { from: sorted[0], to: sorted.at(-1) } } : {},
     skipped,
+    leftOut: spanning ? ['spanning'] : [],
   };
 }

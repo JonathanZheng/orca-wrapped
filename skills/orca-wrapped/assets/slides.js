@@ -32,10 +32,13 @@
   const asOf = (summary) =>
     dayText(new Intl.DateTimeFormat('en-CA', { timeZone: summary.timeZone }).format(new Date(summary.generatedAt)));
 
+  // A one year story is never dated by the day it was made, which can be in another year.
+  const undated = (summary) => (summary.year ? String(summary.year) : `As of ${asOf(summary)}`);
+
   /** The whole period any source covers. */
   function period(summary) {
     const spans = Object.values(summary.coverage ?? {});
-    if (!spans.length) return `As of ${asOf(summary)}`;
+    if (!spans.length) return undated(summary);
     return rangeText({
       from: spans.map((s) => s.from).sort()[0],
       to: spans.map((s) => s.to).sort().at(-1),
@@ -43,7 +46,7 @@
   }
   const rangeOf = (summary, key) => {
     const span = summary.coverage?.[key];
-    return span ? rangeText(span) : `As of ${asOf(summary)}`;
+    return span ? rangeText(span) : undated(summary);
   };
 
   /* slides */

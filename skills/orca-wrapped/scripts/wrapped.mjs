@@ -16,6 +16,7 @@ const LEFT_OUT = {
   profile: 'features, bots, SSH targets and devices',
   features: 'features first used in another year',
   queue: 'messages that waited in line',
+  spanning: 'sessions that ran across two years, from model switching and the worker share',
 };
 const SECTIONS = ['stats', 'usage', 'orchestration', 'sessions', 'journal', 'prs', 'profile'];
 
@@ -113,6 +114,10 @@ async function main(argv) {
     ? JSON.parse(fs.readFileSync(new URL('../assets/demo.json', import.meta.url), 'utf8'))
     : await readOrca(options['orca-dir'], year);
   for (const { source, reason } of summary?.skipped ?? []) console.error(`skipped ${source} (${reason})`);
+  // Said even when there is no story, as data that cannot be given to a year is not the same as none.
+  if (summary?.leftOut) {
+    console.error(`left out of ${year}, as Orca does not date them closely enough: ${summary.leftOut.map((key) => LEFT_OUT[key]).join('; ')}`);
+  }
   if (!summary || !SECTIONS.some((section) => summary[section])) {
     console.error(
       year
@@ -137,9 +142,6 @@ async function main(argv) {
     [path.join(out, data), `${JSON.stringify(summary, null, 2)}\n`],
   ]);
   console.log(path.join(out, story));
-  if (summary.leftOut) {
-    console.error(`left out of ${year}, as Orca does not date them: ${summary.leftOut.map((key) => LEFT_OUT[key]).join('; ')}`);
-  }
   if (!options['no-open']) open(path.join(out, story));
   return 0;
 }

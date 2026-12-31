@@ -35,3 +35,9 @@ test('the README and both skills list every option the command takes', () => {
     assert.deepEqual(options.filter((option) => !text.includes(`| \`${option}`)), [], file);
   }
 });
+
+test('git ignores the files of a one year story, which can hold project names', { skip }, () => {
+  const names = ['orca.wrapped.2026.html', 'summary.2026.json'];
+  const result = spawnSync('git', ['check-ignore', ...names], { cwd: root, encoding: 'utf8' });
+  assert.deepEqual(result.stdout.split('\n').filter(Boolean), names);
+});

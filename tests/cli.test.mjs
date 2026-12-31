@@ -206,6 +206,8 @@ test('a year with no data says which year and exits 2', () => {
   const result = run(['--orca-dir', totalsFrom(Date.UTC(2021, 0, 2)), '--out', temp(), '--no-open', '--year', '2022']);
   assert.equal(result.status, 2, result.stderr);
   assert.match(result.stderr, /no Orca data for 2022/);
+  // There is data, only not for that year, and the difference should show.
+  assert.match(result.stderr, /left out of 2022.*agents spawned/);
 });
 
 test('refuses a year that is not one, and a year for the demo', () => {

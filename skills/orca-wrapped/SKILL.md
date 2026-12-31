@@ -19,7 +19,7 @@ It prints the path of the story and opens it. It needs Node 22.13 or later (on N
 
 | Option | Use it when |
 | --- | --- |
-| `--year <YYYY>` | The person asks for one year, such as "orca wrapped 2026" or `/orca-wrapped 2025`. |
+| `--year <YYYY>` | The person asks for one year from 2020 to now, such as "orca wrapped 2026" or `/orca-wrapped 2025`. Not with `--demo`. |
 | `--demo` | The person wants to see an example. All its numbers are made up. |
 | `--orca-dir <folder>` | It found no data and the person knows where Orca keeps it. |
 | `--out <folder>` | The person wants the files somewhere other than `~/orca-wrapped-report`. |

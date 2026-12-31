@@ -87,13 +87,20 @@ node skills/orca-wrapped/scripts/wrapped.mjs
 
 <img src="docs/screenshots/year-cover.jpeg" alt="The cover of the 2026 story, made from invented demo data" width="240">
 
-`--year` cuts the year in your computer's time zone and writes `orca.wrapped.<year>.html` and `summary.<year>.json`, so years do not replace each other. Without it, the story covers everything Orca has recorded.
+`--year` takes a year from 2020 to the current one, and does not work with `--demo`. It cuts the year in your computer's time zone and writes `orca.wrapped.<year>.html` and `summary.<year>.json`, so years do not replace each other. Without it, the story covers everything Orca has recorded.
 
-Orca dates each assignment, chat, message and day of token use, so those are filtered. Some numbers it keeps only as totals since you started, or as they stand now. The story leaves those out unless all of them belong to the year, and the command says what it left out:
+What Orca dates is filtered by date:
 
-- agents spawned, agent time and pull request totals
-- features, bots, SSH targets and devices
-- messages that waited in line
+- an assignment or task counts in the year it started, with its full length and how it ended. Work still running at New Year also shows in the new year's pod chart
+- daily token use follows the day Orca filed it under
+- a session counts in the year it was last used
+
+What Orca does not date closely enough is left out unless it surely belongs to the year, and the command says what it left out:
+
+- agents spawned, agent time and pull request totals are kept only when all of them happened in that year, judged by the first event and by when Orca last wrote the file. A copy of Orca's folder made in a later year has a later time, so they are left out of it
+- features, bots, SSH targets and devices are what you have now, so only the current year's story shows them, and only features first used in it
+- messages that waited in line are kept only when every chat is from that year
+- sessions that ran across two years are not counted in model switching or the worker share
 
 ## Where it works
 

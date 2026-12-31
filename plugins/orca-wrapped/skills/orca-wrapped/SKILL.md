@@ -22,7 +22,7 @@ Do not install or download it for them, and do not look for another way to build
 
 | Option | Use it when |
 | --- | --- |
-| `--year <YYYY>` | The person asks for one year, such as "orca wrapped 2026" or `/orca-wrapped 2025`. |
+| `--year <YYYY>` | The person asks for one year from 2020 to now, such as "orca wrapped 2026" or `/orca-wrapped 2025`. Not with `--demo`. |
 | `--demo` | The person wants to see an example. All its numbers are made up. |
 | `--orca-dir <folder>` | It found no data and the person knows where Orca keeps it. |
 | `--out <folder>` | The person wants the files somewhere other than `~/orca-wrapped-report`. |
@@ -30,7 +30,7 @@ Do not install or download it for them, and do not look for another way to build
 
 Lines starting `skipped` name data it could not read. Pass them on. So should a line starting `left out`: it names what Orca does not date, which a one year story cannot include.
 
-If `--year` only gets the usage line back, the installed command is older than that option. Give them the same link to update it.
+If `--year` gets back a usage line that does not list `--year`, the installed command is older than that option. Give them the same link to update it.
 
 ## Then
 
