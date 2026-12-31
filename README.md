@@ -1,3 +1,63 @@
 # Orca Wrapped
 
-A Wrapped-style recap of how you used Orca, built from data on your own computer. Unofficial, and still being built.
+A Wrapped style recap of how you used [Orca](https://orca.dev), built from data on your own computer. Unofficial: it is not made or endorsed by the Orca team.
+
+![Four slides from the story, made from invented demo data](docs/screenshots/story-page.jpeg)
+
+## What you get
+
+A story you tap through in your browser, with music and a guess the number quiz:
+
+- how many agents you spawned and how long they worked
+- your biggest pod: the most assignments open at once
+- your top agents, models and projects, and where your tokens went
+- your longest task, busiest day, how assignments ended and how late you work
+- your Orca type, and a share card where you pick up to three numbers
+
+A slide only appears when Orca has the data for it.
+
+## Privacy
+
+It only reads Orca's files. Nothing is uploaded, and the story page works offline.
+
+It writes `orca.wrapped.html` and `summary.json` to `~/orca-wrapped-report`. Both can hold the folder names of your projects, so look before you send either one to someone. The share card never shows project names.
+
+## Install
+
+You need [Node](https://nodejs.org) 22.13 or later.
+
+**Claude Code**, as a plugin:
+
+```text
+/plugin marketplace add JonathanZheng/orca-wrapped
+/plugin install orca-wrapped@orca-wrapped
+```
+
+**Codex, Gemini CLI, OpenCode and Claude Code**, as a skill:
+
+```bash
+npx skills add JonathanZheng/orca-wrapped --skill orca-wrapped -g -a claude-code -a codex -a gemini-cli -a opencode
+```
+
+Name only the agents you use. Then ask your agent for your "orca wrapped".
+
+**Without an agent**, from a copy of this repository:
+
+```bash
+node skills/orca-wrapped/scripts/wrapped.mjs
+```
+
+| Option | What it does |
+| --- | --- |
+| `--demo` | Shows an example made from invented numbers |
+| `--orca-dir <folder>` | Reads Orca's data from this folder |
+| `--out <folder>` | Writes the files here instead |
+| `--no-open` | Does not open the browser |
+
+## Where it works
+
+It has been tried against Orca's data on macOS only. On Windows and Linux we have not confirmed where Orca keeps its data, so if it finds none, pass `--orca-dir`.
+
+## Credits and licence
+
+The idea and the story format follow [claude-wrapped](https://github.com/nateherkai/claude-wrapped) by Nate Herk. The code is under the [MIT licence](LICENSE). The fonts, Bricolage Grotesque and JetBrains Mono, are under the SIL Open Font License, included beside them.
