@@ -85,6 +85,8 @@ node skills/orca-wrapped/scripts/wrapped.mjs
 
 ### One year
 
+<img src="docs/screenshots/year-cover.jpeg" alt="The cover of the 2026 story, made from invented demo data" width="240">
+
 `--year` cuts the year in your computer's time zone and writes `orca.wrapped.<year>.html` and `summary.<year>.json`, so years do not replace each other. Without it, the story covers everything Orca has recorded.
 
 Orca dates each assignment, chat, message and day of token use, so those are filtered. Some numbers it keeps only as totals since you started, or as they stand now. The story leaves those out unless all of them belong to the year, and the command says what it left out:
