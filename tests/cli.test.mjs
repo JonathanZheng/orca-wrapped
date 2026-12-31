@@ -87,7 +87,8 @@ test('knows which Node versions can run it', () => {
 test('the plugin files name the plugin and the skill alike', () => {
   const plugin = readJson('.claude-plugin/plugin.json');
   assert.equal(plugin.name, 'orca-wrapped');
-  assert.equal(plugin.version, '0.1.0');
+  // Plugin users only get an update when this changes, so a release raises it.
+  assert.match(plugin.version, /^(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}$/);
   assert.equal(plugin.author.name, 'JonathanZheng');
   const market = readJson('.claude-plugin/marketplace.json');
   assert.equal(market.name, 'orca-wrapped');
@@ -173,7 +174,8 @@ test('a file that already has a temporary name is left alone', () => {
 // The plugin directory's limits: a square PNG, 512 to 2048 pixels a side, under 2 MB.
 test('the plugin has an icon the directory accepts', () => {
   const icon = fs.readFileSync(new URL('.claude-plugin/icon.png', root));
-  assert.equal(icon.subarray(1, 4).toString(), 'PNG');
+  assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'PNG signature');
+  assert.equal(icon.subarray(12, 16).toString(), 'IHDR');
   const [width, height] = [icon.readUInt32BE(16), icon.readUInt32BE(20)];
   assert.equal(width, height);
   assert.ok(width >= 512 && width <= 2048, `${width} pixels`);
