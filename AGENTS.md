@@ -11,11 +11,12 @@ Each rule comes from a mistake made here. Where a check enforces it, the check i
 - Break the thing a new test checks and watch the test fail. Two browser tests once passed with the feature broken.
 - Saved results must not use a name that `.gitignore` covers, such as `summary.json`. Check: `tests/repository.test.mjs`.
 - Run the suites from a fresh clone before pushing when you add files that tests read.
+- Every line and branch a change adds runs in a test. A half run line once passed Codecov's default patch check. Check: `codecov/patch`, set to 100% in `codecov.yml`.
 - A test that changes the machine, such as registering a file type, runs only behind its own opt-in variable and undoes the change.
 - Run a program directly, without a shell, where you can. npm on Windows is a batch file and needs one: pass `npm.cmd` unquoted so that it is found on PATH, quote every argument, and pass resolved folder paths with no trailing backslash (other than a drive root). A quoted `"npm.cmd"` looks for npm in the current folder, and a trailing backslash escapes the closing quote.
 
 ## The `orca-wrapped` command
-- The install command in the README names one commit. After a change to the program or `package.json`, move it to the merged commit in a follow-up pull request. A commit cannot name itself. Check: `tests/directory.test.mjs` (that it names a commit, not that it is the newest).
+- The install command in the README names one commit. After a change to the program or `package.json`, move it in the same pull request to the last commit that changed them, and merge with a merge commit so that the named commit stays in `main`. A commit cannot name itself, so the move is a commit of its own. Check: `tests/directory.test.mjs` (that it names a commit, not that it is the newest).
 
 ## Pull requests
 - Commit subjects and pull request titles start with a plain prefix, such as `feat:` or `fix:`, with no scope in brackets. Check for commits: `tests/repository.test.mjs`. Titles are checked by eye.

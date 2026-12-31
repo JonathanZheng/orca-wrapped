@@ -153,6 +153,19 @@ test('the pod chart bars are wide enough to see on a phone', { skip }, async () 
   assert.ok(Math.min(...widths) >= 6, `thinnest bar is ${Math.min(...widths)}px`);
 });
 
+test("a year's cover headline keeps to two lines", { skip }, async () => {
+  for (const size of [PHONE, { width: 320, height: 568 }]) {
+    await open({ ...demo, year: 2026 }, { size, still: true });
+    const lines = await browser.run(async () => {
+      await document.fonts.ready;
+      const headline = document.createRange();
+      headline.selectNodeContents(document.querySelector('.slide.active h1'));
+      return new Set([...headline.getClientRects()].filter((box) => box.width).map((box) => Math.round(box.top))).size;
+    });
+    assert.equal(lines, 2, `at ${size.width} wide`);
+  }
+});
+
 test('the buttons on the last slide each keep to one line', { skip }, async () => {
   for (const size of [PHONE, { width: 320, height: 568 }]) {
     await open(demo, { size, still: true });

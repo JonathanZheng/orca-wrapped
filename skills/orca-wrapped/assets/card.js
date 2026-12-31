@@ -65,7 +65,7 @@
     drawOrca(x, 110, 290, 4.3);
 
     x.textBaseline = 'alphabetic';
-    write(x, 'Orca Wrapped', 160, 76);
+    write(x, summary.year ? `Orca Wrapped ${summary.year}` : 'Orca Wrapped', 160, 76);
     let top = 800;
     if (summary.personality) {
       write(x, 'My Orca type is', top, 44, 500, '#93C9C6');

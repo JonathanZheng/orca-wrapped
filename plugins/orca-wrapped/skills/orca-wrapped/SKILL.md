@@ -22,12 +22,15 @@ Do not install or download it for them, and do not look for another way to build
 
 | Option | Use it when |
 | --- | --- |
+| `--year <YYYY>` | The person asks for one year from 2020 to now, such as "orca wrapped 2026" or `/orca-wrapped 2025`. Not with `--demo`. |
 | `--demo` | The person wants to see an example. All its numbers are made up. |
 | `--orca-dir <folder>` | It found no data and the person knows where Orca keeps it. |
 | `--out <folder>` | The person wants the files somewhere other than `~/orca-wrapped-report`. |
 | `--no-open` | There is no browser here, such as over SSH. |
 
-Lines starting `skipped` name data it could not read. Pass them on.
+Lines starting `skipped` name data it could not read. Pass them on. So should a line starting `left out`: it names what Orca does not date, which a one year story cannot include.
+
+If `--year` gets back a usage line that does not list `--year`, the installed command is older than that option. Give them the same link to update it.
 
 ## Then
 
@@ -43,4 +46,4 @@ Do not say any of their numbers: the story reveals them one at a time, and the f
 
 ## Do not read the data yourself
 
-Do not open Orca's data folder, `summary.json` or the story page. They hold private details, such as project names, and reading them would send those details to your model provider. The command's output is all you need.
+Do not open Orca's data folder, `summary.json` or the story page, or their one year versions. They hold private details, such as project names, and reading them would send those details to your model provider. The command's output is all you need.

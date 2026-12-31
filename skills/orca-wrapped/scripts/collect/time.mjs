@@ -20,6 +20,14 @@ export function nextDay(day) {
   return new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 }
 
+/** A test for whether a moment falls in the chosen year. With no year, every moment does. */
+export function inYear(year, timeZone) {
+  if (!year) return () => true;
+  // One formatter for all of them: there can be tens of thousands.
+  const format = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric' });
+  return (ms) => Number.isFinite(ms) && format.format(ms) === String(year);
+}
+
 // Orca writes both 'YYYY-MM-DD HH:MM:SS' and ISO timestamps. Both are UTC.
 const STAMP = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2}(?:\.\d+)?)Z?$/;
 

@@ -16,7 +16,7 @@ const TYPES = [
   ['explorer', 'The Explorer', 'You do not settle for one model. Every current is worth a try.',
     (s) => s.usage?.topModels.length >= 4],
   ['lone-hunter', 'The Lone Hunter', 'One agent, one target, full attention.',
-    (s) => s.orchestration && s.orchestration.peakOverlap <= 1],
+    (s) => s.orchestration?.dispatches > 0 && s.orchestration.peakOverlap <= 1],
   ['cruiser', 'The Cruiser', 'Steady swimming. You use what you need and keep moving.', () => true],
 ];
 

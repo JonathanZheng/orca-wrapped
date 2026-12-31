@@ -1,5 +1,7 @@
 summary.json
 *.wrapped.html
+orca.wrapped.*.html
+summary.*.json
 orca-wrapped-report/
 .DS_Store
 .superpowers/

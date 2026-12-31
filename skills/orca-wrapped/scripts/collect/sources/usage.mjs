@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanLabel, cleanModel } from '../sanitize.mjs';
-import { isDay } from '../time.mjs';
+import { inYear, isDay } from '../time.mjs';
 
 const AGENTS = {
   // Claude reports cached tokens beside input. The others already include them in the total.
@@ -26,13 +26,15 @@ function read(file, fields) {
 const add = (map, key, n) => map.set(key, (map.get(key) ?? 0) + n);
 const top = (map, n) => [...map].sort((a, b) => b[1] - a[1]).slice(0, n);
 
-export function collect(orcaDir) {
+export function collect(orcaDir, { timeZone, year } = {}) {
+  const inside = inYear(year, timeZone);
   const byAgent = [];
   const skipped = [];
   const models = new Map();
   const projects = new Map();
   const days = new Set();
   let mixedModelSessions = 0;
+  let spanning = false;
 
   for (const [agent, fields] of Object.entries(AGENTS)) {
     const file = path.join(orcaDir, `orca-${agent}-usage.json`);
@@ -43,6 +45,13 @@ export function collect(orcaDir) {
     } catch (error) {
       skipped.push({ source: `usage:${agent}`, reason: error.code ?? error.name });
       continue;
+    }
+    if (year) {
+      usage = {
+        rows: usage.rows.filter((r) => r.day.startsWith(`${year}-`)),
+        // A session that ran across two years counts in the one where it was last used.
+        sessions: usage.sessions.filter((s) => inside(Date.parse(s.lastTimestamp))),
+      };
     }
     // A fresh install writes the file before there is anything in it.
     if (!usage.sessions.length && !usage.rows.length) continue;
@@ -55,7 +64,11 @@ export function collect(orcaDir) {
       const label = cleanLabel(row.projectLabel);
       if (label) add(projects, label, total);
     }
-    mixedModelSessions += usage.sessions.filter((s) => s.hasMixedModels).length;
+    // Whether a session switched model is known only for the whole of it, so it must have started in the year too.
+    for (const session of usage.sessions.filter((s) => s.hasMixedModels)) {
+      if (inside(Date.parse(session.firstTimestamp)) || !year) mixedModelSessions += 1;
+      else spanning = true;
+    }
     byAgent.push({ agent, tokens, sessions: usage.sessions.length });
   }
 
@@ -76,5 +89,6 @@ export function collect(orcaDir) {
     },
     coverage: sorted.length ? { usage: { from: sorted[0], to: sorted.at(-1) } } : {},
     skipped,
+    leftOut: spanning ? ['spanning'] : [],
   };
 }

@@ -106,6 +106,15 @@ test('the dates under the pod chart are the ones it draws', () => {
   assert.match(view(slide(summary, 'pod')), /May 1, 2026 to May 2, 2026/);
 });
 
+test('the cover names the year of a one year story', () => {
+  assert.match(view(slide({ ...demo, year: 2025 }, 'cover')), /Your 2025<br>Orca Wrapped/);
+  assert.match(view(slide(demo, 'cover')), /Your Orca<br>Wrapped/);
+});
+
+test('a year story with no dated span shows the year, not the day it was made', () => {
+  assert.equal(slide({ ...empty, year: 2025 }, 'cover').props.period, '2025');
+});
+
 test('the last slide warns that the story file names projects', () => {
   const html = view(slide(demo, 'card'));
   assert.match(html, /data-save-story/);
