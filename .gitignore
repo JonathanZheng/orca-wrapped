@@ -3,3 +3,4 @@ summary.json
 orca-wrapped-report/
 .DS_Store
 .superpowers/
+lcov.info

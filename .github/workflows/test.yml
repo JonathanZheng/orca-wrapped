@@ -6,15 +6,44 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Folded into one line by YAML.
+      - run: >-
+          node --disable-warning=ExperimentalWarning --test
+          --experimental-test-coverage --test-coverage-exclude="tests/**"
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=lcov.info
+          "tests/*.test.mjs"
+      - name: Upload coverage reports to Codecov
+        # Pinned to a commit, as this step is handed a secret. v7.2.0.
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lcov.info
+          disable_search: true
+
+  compatibility:
     strategy:
       fail-fast: false
       matrix:
         os: [macos-latest, ubuntu-latest, windows-latest]
+        # The oldest Node the README promises, and the current one.
+        node: ['22.13.0', 'latest']
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-      - run: node --disable-warning=ExperimentalWarning --test "tests/*.test.mjs"
+          node-version: ${{ matrix.node }}
+      - run: node --disable-warning=ExperimentalWarning --test "tests/*.test.mjs" "tests/compat/*.test.mjs"
+        env:
+          # One test changes the machine's file types, which is fine on a runner that is thrown away.
+          ORCA_TEST_REGISTER_FILE_TYPES: ${{ runner.os == 'Windows' && '1' || '0' }}

@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-06-30T00:00:00.000Z",
+  "timeZone": "Asia/Singapore",
+  "coverage": {
+    "stats": {
+      "from": "2026-05-01",
+      "to": "2026-06-30"
+    },
+    "usage": {
+      "from": "2026-05-01",
+      "to": "2026-05-03"
+    },
+    "orchestration": {
+      "from": "2026-05-01",
+      "to": "2026-05-01"
+    },
+    "sessions": {
+      "from": "2026-05-01",
+      "to": "2026-05-01"
+    },
+    "journal": {
+      "from": "2026-05-01",
+      "to": "2026-05-03"
+    },
+    "prs": {
+      "from": "2026-05-01",
+      "to": "2026-05-01"
+    },
+    "workerShare": {
+      "from": "2026-05-01",
+      "to": "2026-05-02"
+    },
+    "profile": {
+      "from": "2026-05-01",
+      "to": "2026-06-30"
+    }
+  },
+  "skipped": [],
+  "stats": {
+    "agentsSpawned": 120,
+    "prsCreated": 14,
+    "agentHours": 25
+  },
+  "usage": {
+    "byAgent": [
+      {
+        "agent": "claude",
+        "tokens": 1450,
+        "sessions": 1
+      },
+      {
+        "agent": "codex",
+        "tokens": 700,
+        "sessions": 1
+      },
+      {
+        "agent": "opencode",
+        "tokens": 90,
+        "sessions": 1
+      }
+    ],
+    "topModels": [
+      {
+        "model": "gpt-5-codex",
+        "agent": "codex",
+        "outputTokens": 200
+      },
+      {
+        "model": "claude-opus-4",
+        "agent": "claude",
+        "outputTokens": 100
+      },
+      {
+        "model": "deepseek-v4",
+        "agent": "opencode",
+        "outputTokens": 30
+      }
+    ],
+    "mixedModelSessions": 1,
+    "activeDays": 3,
+    "topProjects": [
+      {
+        "label": "tide-tracker",
+        "tokens": 1450
+      },
+      {
+        "label": "reef-api",
+        "tokens": 700
+      },
+      {
+        "label": "kelp-docs",
+        "tokens": 90
+      }
+    ]
+  },
+  "orchestration": {
+    "runs": 1,
+    "tasks": 1,
+    "dispatches": 3,
+    "biggestRun": 3,
+    "peakOverlap": 2,
+    "timeline": [
+      [
+        0,
+        1
+      ],
+      [
+        30,
+        2
+      ],
+      [
+        60,
+        1
+      ],
+      [
+        90,
+        0
+      ],
+      [
+        300,
+        1
+      ],
+      [
+        345,
+        0
+      ]
+    ],
+    "encores": 1,
+    "longestTaskMinutes": 65,
+    "busiestDay": {
+      "day": "2026-05-01",
+      "dispatches": 3
+    },
+    "outcomes": {
+      "succeeded": 1,
+      "failed": 1,
+      "stopped": 0
+    },
+    "escalations": 1,
+    "handoffs": 0,
+    "hours": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "topAgents": [
+      {
+        "agent": "codex",
+        "dispatches": 1
+      }
+    ]
+  },
+  "sessions": {
+    "total": 2,
+    "auto": 1,
+    "ask": 1,
+    "other": 0
+  },
+  "journal": {
+    "toolCalls": 1,
+    "messagesReceived": 1,
+    "approvals": 1,
+    "questions": 0,
+    "queued": 1
+  },
+  "prs": {
+    "opened": 1,
+    "pushed": 0,
+    "passedChecks": 1
+  },
+  "workerShare": {
+    "matchedTokens": 2150,
+    "workerTokens": 1450,
+    "totalTokens": 2240
+  },
+  "profile": {
+    "bots": 2,
+    "sshTargets": 1,
+    "pairedDevices": 1,
+    "features": [
+      {
+        "id": "tasks",
+        "count": 4,
+        "firstDay": "2026-05-01"
+      }
+    ]
+  },
+  "personality": {
+    "id": "encore-conductor",
+    "name": "The Encore Conductor",
+    "blurb": "One pass is never enough. You call your agents back until it is right."
+  }
+}

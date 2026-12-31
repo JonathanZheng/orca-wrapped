@@ -1,5 +1,8 @@
 # Orca Wrapped
 
+[![CI](https://github.com/JonathanZheng/orca-wrapped/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/JonathanZheng/orca-wrapped/actions/workflows/test.yml)
+[![codecov](https://codecov.io/gh/JonathanZheng/orca-wrapped/graph/badge.svg)](https://codecov.io/gh/JonathanZheng/orca-wrapped)
+
 A Wrapped style recap of how you used [Orca](https://orca.dev), built from data on your own computer. Unofficial: it is not made or endorsed by the Orca team.
 
 ![Four slides from the story, made from invented demo data](docs/screenshots/story-page.jpeg)

@@ -1,0 +1,50 @@
+# Slower checks: a saved story to compare with, a real browser, and installing from the public repository.
+name: nightly
+on:
+  schedule:
+    # Off the hour, when GitHub's queue is shorter.
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: [tests/nightly/**, .github/workflows/nightly.yml]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --disable-warning=ExperimentalWarning --test --test-timeout=120000 "tests/nightly/*.test.mjs"
+
+  # Checks out nothing: it installs what a new person would get, which is what is on main.
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: With the skills command
+        run: |
+          export HOME="$RUNNER_TEMP/skills-home"
+          mkdir -p "$HOME"
+          npx -y skills@latest add JonathanZheng/orca-wrapped --skill orca-wrapped -g -a claude-code -a codex -a gemini-cli -a opencode -y
+          node "$HOME/.agents/skills/orca-wrapped/scripts/wrapped.mjs" --demo --no-open --out "$RUNNER_TEMP/skills-story"
+          test -s "$RUNNER_TEMP/skills-story/demo.wrapped.html"
+      - name: As a Claude Code plugin
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          export HOME="$RUNNER_TEMP/plugin-home"
+          mkdir -p "$HOME"
+          claude plugin marketplace add JonathanZheng/orca-wrapped
+          claude plugin install orca-wrapped@orca-wrapped
+          script="$(find "$HOME/.claude/plugins/cache" -path '*/skills/orca-wrapped/scripts/wrapped.mjs' -print -quit)"
+          test -n "$script"
+          node "$script" --demo --no-open --out "$RUNNER_TEMP/plugin-story"
+          test -s "$RUNNER_TEMP/plugin-story/demo.wrapped.html"
