@@ -89,7 +89,11 @@ body{display:grid;place-items:center}
 .slide[data-id=cover] .wave~.a{color:#EDF7F6}
 .slide[data-id=cover] .small{color:#04141C;font-weight:600}
 
-.chart{width:100%;height:24cqw;margin-top:2cqw;fill:var(--ac)}
+.podbars{display:flex;align-items:flex-end;justify-content:center;gap:1.2cqw;height:20cqw;margin-top:3cqw;flex:none}
+.podbars i{flex:1;max-width:11cqw;border-radius:1.2cqw 1.2cqw .4cqw .4cqw;background:var(--ac);opacity:.42}
+.podbars .top{opacity:1}
+.podbars .quiet{opacity:.18}
+.podbars+.small{margin-top:1.8cqw}
 .rank{list-style:none;display:flex;flex-direction:column;gap:3cqw}
 .row{display:flex;align-items:center;gap:3.4cqw}
 .row .n{font-weight:800;font-size:9cqw;width:7cqw;font-stretch:75%}
@@ -121,7 +125,8 @@ body{display:grid;place-items:center}
 .cardimg{width:100%;flex:1 1 0!important;min-height:0;object-fit:contain;filter:drop-shadow(0 1cqw 4cqw rgba(0,0,0,.75))}
 .actions{display:flex;gap:2.4cqw;margin-top:3cqw}
 .actions button,.start{all:unset;cursor:pointer;text-align:center;border-radius:99cqw;font-weight:800;background:#FFD166;color:#04141C}
-.actions button{flex:1;padding:3.4cqw 2cqw;font-size:4cqw}
+.actions button{flex:1 0 auto;white-space:nowrap;padding:3.4cqw 2cqw;font-size:3.7cqw}
+.actions+.small{margin-top:2.4cqw;text-align:center}
 .actions button.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 .5cqw currentColor}
 .start{display:inline-block;padding:4.4cqw 14cqw;font-size:6cqw}
 .stage button:focus-visible,.nav:focus-visible{outline:.9cqw solid #FFD166;outline-offset:1cqw}
@@ -159,6 +164,8 @@ body{display:grid;place-items:center}
 </script>
 <script>
 'use strict';
+// The page as it was written, before the player fills it in. This is what "Save story" saves.
+const STORY = `<!doctype html>\n${document.documentElement.outerHTML}\n`;
 const SUMMARY = JSON.parse(document.getElementById('wrapped-data').textContent);
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s) => document.querySelector(s);
@@ -369,6 +376,14 @@ const Music = (() => {
     waitUntil = performance.now() + 2600;
   }
 
+  function download(blob, name) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
   let picked = null;
   function card(page) {
     const canvas = page.querySelector('canvas'), chips = page.querySelector('.chips');
@@ -390,14 +405,8 @@ const Music = (() => {
     paint();
     // Draw again once the bundled fonts are ready.
     Promise.all([500, 800].map((w) => document.fonts.load(`${w} 40px "Bricolage Grotesque"`))).then(paint, () => {});
-    page.querySelector('[data-save]').onclick = () =>
-      canvas.toBlob((blob) => {
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = 'orca-wrapped.png';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      }, 'image/png');
+    page.querySelector('[data-save]').onclick = () => canvas.toBlob((blob) => download(blob, 'orca-wrapped.png'), 'image/png');
+    page.querySelector('[data-save-story]').onclick = () => download(new Blob([STORY], { type: 'text/html' }), 'orca.wrapped.html');
     page.querySelector('[data-replay]').onclick = () => show(1);
   }
 

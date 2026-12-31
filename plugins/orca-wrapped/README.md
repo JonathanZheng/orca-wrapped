@@ -13,6 +13,7 @@ A story with music and a guess the number quiz:
 - your top agents, models and projects, and where your tokens went
 - your longest task, busiest day, how assignments ended and how late you work
 - your Orca type, and a share card where you pick up to three numbers
+- a button to keep the whole story as one HTML file
 
 ## Set up
 

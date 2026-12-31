@@ -25,7 +25,7 @@ It only reads Orca's files. Nothing is uploaded, the author collects nothing, an
 
 If an agent runs it for you, the agent sees what the command prints: the path of the story and the names of any data it could not read. The path includes the folder the story was written to, so it usually holds your account name, and any name in a folder you pick with `--out`. That output goes to the agent's model provider like anything else the agent reads. The command does not print your numbers or project labels from Orca.
 
-It writes `orca.wrapped.html` and `summary.json` to `~/orca-wrapped-report`. Both can hold the folder names of your projects, so look before you send either one to someone. The share card never shows project names. The demo writes `demo.wrapped.html` and `demo-summary.json`, so it never replaces your own story. The files stay on your computer until you delete them.
+It writes `orca.wrapped.html` and `summary.json` to `~/orca-wrapped-report`. Both can hold the folder names of your projects, so look before you send either one to someone. The last slide saves the share card as an image, which never shows project names, or the whole story as one HTML file, which does. The demo writes `demo.wrapped.html` and `demo-summary.json`, so it never replaces your own story. The files stay on your computer until you delete them.
 
 ## Install
 

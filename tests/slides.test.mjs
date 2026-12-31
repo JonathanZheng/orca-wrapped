@@ -78,6 +78,30 @@ test('fixed wording', () => {
   assert.match(view(slide(demo, 'cover')), /Unofficial/);
 });
 
+const podWith = (dailyPeaks) => view(slide({ ...demo, orchestration: { ...demo.orchestration, peakOverlap: 7, dailyPeaks } }, 'pod'));
+const days = (peaks) => peaks.map((peak, i) => ({ day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), peak }));
+const bars = (html) => [...html.matchAll(/<i class="([^"]*)" style="height:([\d.]+)%/g)].map((m) => [m[1], Number(m[2])]);
+
+test('the pod chart has a bar for each day and marks the biggest', () => {
+  const html = podWith(days([2, 0, 7]));
+  assert.deepEqual(bars(html).map(([cls]) => cls), ['', 'quiet', 'top']);
+  assert.equal(bars(html)[2][1], 100);
+  assert.match(html, /Biggest pod each day/);
+});
+
+test('a long period merges days so the bars stay wide', () => {
+  const html = podWith(days(Array.from({ length: 365 }, (_, i) => (i === 200 ? 7 : 1))));
+  assert.ok(bars(html).length <= 30, `${bars(html).length} bars`);
+  assert.equal(bars(html).filter(([cls]) => cls === 'top').length, 1);
+  assert.match(html, /Biggest pod in each 13 days/);
+});
+
+test('the last slide warns that the story file names projects', () => {
+  const html = view(slide(demo, 'card'));
+  assert.match(html, /data-save-story/);
+  assert.match(html, /story file holds your project names/);
+});
+
 test('a big pod swims in rows so it stays on screen', () => {
   const pod = (peakOverlap) => view(slide({ ...demo, orchestration: { ...demo.orchestration, peakOverlap } }, 'pod'));
   assert.doesNotMatch(pod(7), /crowd/);

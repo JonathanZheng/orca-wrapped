@@ -112,6 +112,56 @@ test('the card saves as a 1080 by 1920 PNG', { skip }, async () => {
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1920]);
 });
 
+test('the story saves as a page that opens and saves itself again unchanged', { skip }, async () => {
+  const save = async (folder) => {
+    await browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
+    await tap('.slide.active [data-save-story]');
+    const file = path.join(folder, 'orca.wrapped.html');
+    await until(() => fs.existsSync(file), 'nothing was downloaded');
+    return fs.readFileSync(file, 'utf8');
+  };
+  await open(demo);
+  // Get well into the story first, so that a copy of the page as it is now would differ.
+  await browser.run(goTo, 'card');
+  const folder = temp();
+  const first = await save(folder);
+  assert.match(first, /^<!doctype html>/i);
+  assert.match(first, /default-src 'none'/);
+
+  const loaded = new Promise((resolve) => browser.listen(({ method }) => method === 'Page.loadEventFired' && resolve()));
+  problems = [];
+  await browser.send('Page.navigate', { url: pathToFileURL(path.join(folder, 'orca.wrapped.html')).href });
+  await loaded;
+  assert.equal(await browser.run(() => document.querySelectorAll('.slide.active').length), 1);
+  assert.equal(await browser.run(goTo, 'card'), 'card');
+  assert.deepEqual(problems, []);
+  assert.equal(await save(temp()), first);
+});
+
+test('the pod chart bars are wide enough to see on a phone', { skip }, async () => {
+  await open(stress(), { still: true });
+  await browser.run(goTo, 'pod');
+  const widths = await browser.run(() => [...document.querySelectorAll('.slide.active .podbars i')].map((bar) => bar.getBoundingClientRect().width));
+  assert.ok(widths.length > 0, 'no bars');
+  assert.ok(Math.min(...widths) >= 6, `thinnest bar is ${Math.min(...widths)}px`);
+});
+
+test('the buttons on the last slide each keep to one line', { skip }, async () => {
+  for (const size of [PHONE, { width: 360, height: 640 }]) {
+    await open(demo, { size, still: true });
+    await browser.run(goTo, 'card');
+    await browser.run(() => document.fonts.ready.then(() => true));
+    const lines = await browser.run(() =>
+      [...document.querySelectorAll('.slide.active .actions button')].map((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button);
+        return text.getClientRects().length;
+      }),
+    );
+    assert.deepEqual(lines, [1, 1, 1], `at ${size.width} wide`);
+  }
+});
+
 /** Every slide of the demo, with numbers in the hundreds of millions and the longest names. */
 function stress() {
   const big = (value) => {
@@ -122,7 +172,7 @@ function stress() {
   };
   const summary = { ...big(demo), generatedAt: demo.generatedAt, coverage: demo.coverage, personality: demo.personality };
   summary.orchestration.peakOverlap = 240;
-  summary.orchestration.timeline = demo.orchestration.timeline;
+  summary.orchestration.dailyPeaks = Array.from({ length: 365 }, (_, i) => ({ day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), peak: (i % 9) + 1 }));
   summary.usage.topProjects = ['W', 'M', 'N'].map((letter) => ({ label: letter.repeat(40), tokens: 987_654_321 }));
   summary.usage.topModels = summary.usage.topModels.map((m) => ({ ...m, model: 'W'.repeat(40) }));
   summary.profile.features = demo.profile.features.map((f) => ({ ...f, id: 'w'.repeat(40), count: 987_654_321 }));

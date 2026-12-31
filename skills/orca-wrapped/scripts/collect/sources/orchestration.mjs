@@ -1,9 +1,7 @@
 import path from 'node:path';
 import { openReadOnly } from '../db.mjs';
 import { cleanAgent } from '../sanitize.mjs';
-import { dayOf, hourOf, parseUtc } from '../time.mjs';
-
-const MAX_POINTS = 200;
+import { dayOf, hourOf, nextDay, parseUtc } from '../time.mjs';
 
 /** Joins one session's overlapping stretches so it only counts once at any moment. */
 function mergeBySession(rows) {
@@ -22,30 +20,26 @@ function mergeBySession(rows) {
   });
 }
 
-/** `[minutes since the first start, how many are open]`, one point per moment of change. */
-function sweep(intervals) {
+/** The biggest pod overall, and on each of the user's calendar days from the first to the last. */
+function sweep(intervals, timeZone) {
   // Ends sort before starts at the same moment, so a handover does not count twice.
   const events = intervals.flatMap(({ start, end }) => [[start, 1], [end, -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const points = [];
+  const busy = new Map();
   let open = 0;
   let peak = 0;
   for (const [i, [time, change]] of events.entries()) {
     open += change;
     peak = Math.max(peak, open);
-    if (events[i + 1]?.[0] !== time) points.push([Math.round((time - events[0][0]) / 60000), open]);
+    const until = events[i + 1]?.[0];
+    if (!open || until === time) continue;
+    // The last millisecond, so that ending at midnight does not count towards the next day.
+    const lastDay = dayOf(until - 1, timeZone);
+    for (let day = dayOf(time, timeZone); day <= lastDay; day = nextDay(day)) busy.set(day, Math.max(busy.get(day) ?? 0, open));
   }
-  if (points.length <= MAX_POINTS) return { peak, timeline: points };
-  // Keep the first and last points, and the highest and lowest of each slice between them,
-  // so both the peak and the idle gaps survive.
-  const inner = points.slice(1, -1);
-  const slices = MAX_POINTS / 2 - 1;
-  const kept = Array.from({ length: slices }, (_, i) => {
-    const slice = inner.slice(Math.floor((i * inner.length) / slices), Math.floor(((i + 1) * inner.length) / slices));
-    const high = slice.reduce((best, p) => (p[1] > best[1] ? p : best));
-    const low = slice.reduce((best, p) => (p[1] < best[1] ? p : best));
-    return high === low ? [high] : [low, high].sort((a, b) => a[0] - b[0]);
-  });
-  return { peak, timeline: [points[0], ...kept.flat(), points.at(-1)] };
+  const dailyPeaks = [];
+  const days = [...busy.keys()].sort();
+  for (let day = days[0]; day <= days.at(-1); day = nextDay(day)) dailyPeaks.push({ day, peak: busy.get(day) ?? 0 });
+  return { peak, dailyPeaks };
 }
 
 function countBy(values) {
@@ -79,7 +73,7 @@ function read(db, timeZone) {
   const [busiest] = [...days].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const hours = Array(24).fill(0);
   for (const t of starts) hours[hourOf(t, timeZone)] += 1;
-  const { peak, timeline } = sweep(mergeBySession(rows));
+  const { peak, dailyPeaks } = sweep(mergeBySession(rows), timeZone);
 
   const taskTimes = db
     .prepare("SELECT created_at, completed_at FROM tasks WHERE status = 'completed'")
@@ -99,7 +93,7 @@ function read(db, timeZone) {
       dispatches: rows.length,
       biggestRun: Math.max(...countBy(rows.map((r) => r.run_id)).values()),
       peakOverlap: peak,
-      timeline,
+      dailyPeaks,
       encores: rows.filter((r) => {
         const before = byId.get(r.prior);
         return r.session && before?.session === r.session && before.run_id === r.run_id;
