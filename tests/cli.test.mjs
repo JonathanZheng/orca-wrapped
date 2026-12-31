@@ -173,7 +173,8 @@ test('a file that already has a temporary name is left alone', () => {
 // The plugin directory's limits: a square PNG, 512 to 2048 pixels a side, under 2 MB.
 test('the plugin has an icon the directory accepts', () => {
   const icon = fs.readFileSync(new URL('.claude-plugin/icon.png', root));
-  assert.equal(icon.subarray(1, 4).toString(), 'PNG');
+  assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'PNG signature');
+  assert.equal(icon.subarray(12, 16).toString(), 'IHDR');
   const [width, height] = [icon.readUInt32BE(16), icon.readUInt32BE(20)];
   assert.equal(width, height);
   assert.ok(width >= 512 && width <= 2048, `${width} pixels`);
