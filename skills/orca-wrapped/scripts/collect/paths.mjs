@@ -10,5 +10,5 @@ function platformDefault(env, platform, home) {
 
 export function resolveOrcaDir({ env, platform, home, override }) {
   const dir = override || env.ORCA_WRAPPED_DATA_DIR || platformDefault(env, platform, home);
-  return dir && fs.existsSync(dir) ? dir : null;
+  return dir && fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory() ? dir : null;
 }

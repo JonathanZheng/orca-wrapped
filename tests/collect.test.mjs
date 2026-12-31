@@ -49,6 +49,30 @@ test('a renamed field drops the source', () => {
   assert.deepEqual(s.skipped, [{ source: 'stats', reason: 'SCHEMA' }]);
 });
 
+test('impossible numbers drop the source', () => {
+  const bad = {
+    'negative agents': { totalAgentsSpawned: -1 },
+    'fractional agents': { totalAgentsSpawned: 1.5 },
+    'fractional PRs': { totalPRsCreated: 2.5 },
+    'negative PRs': { totalPRsCreated: -3 },
+    'negative agent time': { totalAgentTimeMs: -7_200_000 },
+    'start after the report': { firstEventAt: ctx.now + 86_400_000 },
+    'start before time began': { firstEventAt: -1 },
+    'start as text': { firstEventAt: '2026-03-01' },
+  };
+  for (const [name, change] of Object.entries(bad)) {
+    const s = collect(makeOrcaDir({ 'orca-stats.json': { aggregates: { ...aggregates, ...change } } }), ctx);
+    assert.equal(s.stats, undefined, name);
+    assert.deepEqual(s.skipped, [{ source: 'stats', reason: 'SCHEMA' }], name);
+  }
+});
+
+test('a brand new install with all zeros is still valid', () => {
+  const zeros = { totalAgentsSpawned: 0, totalPRsCreated: 0, totalAgentTimeMs: 0, firstEventAt: ctx.now };
+  const s = collect(makeOrcaDir({ 'orca-stats.json': { aggregates: zeros } }), ctx);
+  assert.deepEqual(s.stats, { agentsSpawned: 0, prsCreated: 0, agentHours: 0 });
+});
+
 test('databases open read-only, and a missing one is null', () => {
   const dir = makeOrcaDir({ 'a.db': { t: [{ n: 1 }] } });
   assert.equal(openReadOnly(path.join(dir, 'missing.db')), null);
