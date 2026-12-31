@@ -18,7 +18,7 @@ function matches(name, actual) {
 }
 
 test('the summary is the saved one', () => {
-  matches('summary.json', `${JSON.stringify(summary, null, 2)}\n`);
+  matches('expected-summary.json', `${JSON.stringify(summary, null, 2)}\n`);
 });
 
 test('the slides are the saved ones', () => {
