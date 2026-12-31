@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { isSupported } from '../skills/orca-wrapped/scripts/node-version.mjs';
+import { makeOrcaDir } from './helpers/fixture.mjs';
+
+const root = new URL('..', import.meta.url);
+const cli = fileURLToPath(new URL('skills/orca-wrapped/scripts/wrapped.mjs', root));
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'orca-cli-'));
+const readJson = (file) => JSON.parse(fs.readFileSync(new URL(file, root), 'utf8'));
+
+// No warning flag here: people run it as plain "node wrapped.mjs".
+function run(args, { cwd = temp(), home = temp() } = {}) {
+  const env = { ...process.env, HOME: home, USERPROFILE: home, ORCA_WRAPPED_DATA_DIR: '' };
+  return spawnSync(process.execPath, [cli, ...args], { cwd, env, encoding: 'utf8' });
+}
+
+const fixture = () =>
+  makeOrcaDir({
+    'orca-stats.json': {
+      aggregates: { totalAgentsSpawned: 12, totalPRsCreated: 3, totalAgentTimeMs: 7_200_000, firstEventAt: Date.UTC(2026, 2, 1) },
+    },
+  });
+
+test('builds the story and prints only its path', () => {
+  const out = temp();
+  const result = run(['--orca-dir', fixture(), '--out', out, '--no-open']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /\.wrapped\.html\n$/);
+  assert.equal(result.stdout.trim(), path.join(out, 'orca.wrapped.html'));
+  assert.equal(result.stderr, '');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(out, 'summary.json'), 'utf8')).stats.agentsSpawned, 12);
+});
+
+test('writes to the home folder and never to the current one', () => {
+  const cwd = temp();
+  const home = temp();
+  const result = run(['--orca-dir', fixture(), '--no-open'], { cwd, home });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(fs.readdirSync(cwd), []);
+  assert.ok(fs.existsSync(path.join(home, 'orca-wrapped-report', 'orca.wrapped.html')));
+});
+
+test('lists what it had to skip on stderr', () => {
+  const dir = fixture();
+  fs.writeFileSync(path.join(dir, 'orca-claude-usage.json'), '{broken');
+  const result = run(['--orca-dir', dir, '--out', temp(), '--no-open']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /skipped usage:claude \(SyntaxError\)/);
+});
+
+test('exits 2 when there is no Orca data', () => {
+  for (const dir of ['/nonexistent', temp()]) {
+    const home = temp();
+    const result = run(['--orca-dir', dir, '--no-open'], { home });
+    assert.equal(result.status, 2, dir);
+    assert.match(result.stderr, /no Orca data/i);
+    assert.equal(result.stdout, '');
+    assert.deepEqual(fs.readdirSync(home), []);
+  }
+});
+
+test('an unknown option exits 1', () => {
+  const result = run(['--nope']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Usage/);
+});
+
+test('the demo needs no Orca data and leaves a real summary alone', () => {
+  const out = temp();
+  fs.writeFileSync(path.join(out, 'summary.json'), 'mine');
+  const result = run(['--demo', '--out', out, '--no-open']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), path.join(out, 'demo.wrapped.html'));
+  assert.equal(fs.readFileSync(path.join(out, 'summary.json'), 'utf8'), 'mine');
+});
+
+test('knows which Node versions can run it', () => {
+  for (const version of ['22.13.0', '23.4.0', '24.0.0', '25.2.1']) assert.ok(isSupported(version), version);
+  for (const version of ['18.20.0', '20.19.0', '22.12.0', '23.3.0']) assert.ok(!isSupported(version), version);
+});
+
+test('the plugin files name the plugin and the skill alike', () => {
+  const plugin = readJson('.claude-plugin/plugin.json');
+  assert.equal(plugin.name, 'orca-wrapped');
+  assert.equal(plugin.version, '0.1.0');
+  assert.equal(plugin.author.name, 'JonathanZheng');
+  const market = readJson('.claude-plugin/marketplace.json');
+  assert.equal(market.name, 'orca-wrapped');
+  assert.equal(market.owner.name, 'JonathanZheng');
+  assert.deepEqual([market.plugins[0].name, market.plugins[0].source], ['orca-wrapped', './']);
+  const skill = fs.readFileSync(new URL('skills/orca-wrapped/SKILL.md', root), 'utf8');
+  assert.match(skill, /^---\nname: orca-wrapped\n/);
+  assert.match(skill, /scripts\/wrapped\.mjs/);
+  assert.doesNotMatch(skill, /CLAUDE_PLUGIN_ROOT/);
+});

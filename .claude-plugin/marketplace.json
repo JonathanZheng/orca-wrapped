@@ -1,0 +1,12 @@
+{
+  "name": "orca-wrapped",
+  "description": "A Wrapped style recap of how you used Orca.",
+  "owner": { "name": "JonathanZheng" },
+  "plugins": [
+    {
+      "name": "orca-wrapped",
+      "source": "./",
+      "description": "A Wrapped style recap of how you used Orca, built from data on your own computer. Unofficial."
+    }
+  ]
+}

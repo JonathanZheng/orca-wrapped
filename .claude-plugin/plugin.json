@@ -1,0 +1,10 @@
+{
+  "name": "orca-wrapped",
+  "version": "0.1.0",
+  "description": "A Wrapped style recap of how you used Orca, built from data on your own computer. Unofficial.",
+  "author": { "name": "JonathanZheng" },
+  "homepage": "https://github.com/JonathanZheng/orca-wrapped",
+  "repository": "https://github.com/JonathanZheng/orca-wrapped",
+  "license": "MIT",
+  "keywords": ["orca", "wrapped", "recap", "usage"]
+}
