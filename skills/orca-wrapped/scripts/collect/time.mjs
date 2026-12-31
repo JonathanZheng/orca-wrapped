@@ -2,3 +2,20 @@
 export function dayOf(ms, timeZone) {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
 }
+
+/** The hour, 0 to 23, of a moment in the given time zone. */
+export function hourOf(ms, timeZone) {
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(ms));
+}
+
+// Orca writes both 'YYYY-MM-DD HH:MM:SS' and ISO timestamps. Both are UTC.
+const STAMP = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2}(?:\.\d+)?)Z?$/;
+
+/** Milliseconds for one of Orca's timestamps, null when empty, throws when the format is new. */
+export function parseUtc(text) {
+  if (text === null || text === undefined) return null;
+  const match = STAMP.exec(text);
+  const ms = match ? Date.parse(`${match[1]}T${match[2]}Z`) : NaN;
+  if (Number.isNaN(ms)) throw Object.assign(new Error('unexpected date'), { code: 'SCHEMA' });
+  return ms;
+}

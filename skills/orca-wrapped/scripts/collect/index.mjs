@@ -1,7 +1,8 @@
+import * as orchestration from './sources/orchestration.mjs';
 import * as stats from './sources/stats.mjs';
 import * as usage from './sources/usage.mjs';
 
-const SOURCES = { stats, usage };
+const SOURCES = { stats, usage, orchestration };
 
 /** Reads every source into one summary. A source that fails is listed and left out. */
 export function collect(orcaDir, { timeZone, now }) {
