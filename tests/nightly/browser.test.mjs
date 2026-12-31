@@ -1,0 +1,162 @@
+// The built page in a real browser.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { buildHtml } from '../../skills/orca-wrapped/scripts/build.mjs';
+import { chromePath, launch } from '../helpers/chrome.mjs';
+import { temp } from '../helpers/cli.mjs';
+
+// Skipping quietly on CI would look like a pass.
+const skip = !chromePath && !process.env.CI && 'Chrome is not installed';
+const demo = JSON.parse(fs.readFileSync(new URL('../../skills/orca-wrapped/assets/demo.json', import.meta.url)));
+const PHONE = { width: 360, height: 640 };
+let browser;
+let problems = [];
+let requests = [];
+
+before(async () => {
+  if (skip) return;
+  browser = await launch();
+  browser.listen(({ method, params }) => {
+    if (method === 'Runtime.exceptionThrown') problems.push(params.exceptionDetails.text);
+    if (method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(params.type)) problems.push(params.type);
+    if (method === 'Log.entryAdded' && ['error', 'warning'].includes(params.entry.level)) problems.push(params.entry.text);
+    if (method === 'Network.requestWillBeSent') requests.push(params.request.url);
+  });
+  for (const domain of ['Page', 'Runtime', 'Log', 'Network']) await browser.send(`${domain}.enable`);
+});
+after(() => browser?.close());
+
+/** Loads the story built from a summary. `still` asks for reduced motion. */
+async function open(summary, { size = PHONE, still = false } = {}) {
+  const file = path.join(temp(), 'story.html');
+  fs.writeFileSync(file, buildHtml(summary));
+  await browser.send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: true });
+  await browser.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: still ? 'reduce' : 'no-preference' }],
+  });
+  problems = [];
+  requests = [];
+  const loaded = new Promise((resolve) => browser.listen(({ method }) => method === 'Page.loadEventFired' && resolve()));
+  await browser.send('Page.navigate', { url: pathToFileURL(file).href });
+  await loaded;
+}
+
+/** Starts the story, pauses it and taps on until the named slide. Runs in the page. */
+function goTo(id) {
+  const active = () => document.querySelector('.slide.active');
+  const key = (k) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+  document.querySelector('[data-start]').click();
+  key('p');
+  for (let i = 0; i < 40 && active().dataset.id !== id; i++) key('ArrowRight');
+  return active().dataset.id;
+}
+
+test('the demo has no errors and asks for nothing from the network', { skip }, async () => {
+  await open(demo);
+  assert.equal(await browser.run(goTo, 'card'), 'card');
+  await browser.run(() => document.fonts.ready.then(() => true));
+  assert.deepEqual(problems, []);
+  assert.ok(requests.length > 0);
+  assert.deepEqual(requests.filter((url) => !/^(file|data|blob):/.test(url)), []);
+});
+
+test('the card saves as a 1080 by 1920 PNG', { skip }, async () => {
+  await open(demo);
+  await browser.run(goTo, 'card');
+  const saved = await browser.run(
+    () =>
+      new Promise((resolve) => {
+        HTMLAnchorElement.prototype.click = function () {
+          const image = new Image();
+          const name = this.download;
+          image.onload = () => resolve({ name, width: image.naturalWidth, height: image.naturalHeight });
+          image.src = this.href;
+        };
+        document.querySelector('.slide.active [data-save]').click();
+      }),
+  );
+  assert.deepEqual(saved, { name: 'orca-wrapped.png', width: 1080, height: 1920 });
+});
+
+/** Every slide of the demo, with numbers in the hundreds of millions and the longest names. */
+function stress() {
+  const big = (value) => {
+    if (typeof value === 'number') return 987_654_321;
+    if (Array.isArray(value)) return value.map(big);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, big(v)]));
+    return value;
+  };
+  const summary = { ...big(demo), generatedAt: demo.generatedAt, coverage: demo.coverage, personality: demo.personality };
+  summary.orchestration.peakOverlap = 240;
+  summary.orchestration.timeline = demo.orchestration.timeline;
+  summary.usage.topProjects = ['W', 'M', 'N'].map((letter) => ({ label: letter.repeat(40), tokens: 987_654_321 }));
+  summary.usage.topModels = summary.usage.topModels.map((m) => ({ ...m, model: 'W'.repeat(40) }));
+  summary.profile.features = demo.profile.features.map((f) => ({ ...f, id: 'w'.repeat(40), count: 987_654_321 }));
+  return summary;
+}
+
+test('no slide runs off a 360 by 640 screen, however big the values', { skip }, async () => {
+  await open(stress(), { still: true });
+  const seen = await browser.run(() => {
+    const active = () => document.querySelector('.slide.active');
+    const key = (k) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+    const right = document.querySelector('#stage').getBoundingClientRect().right;
+    const slides = [];
+    const over = [];
+    document.querySelector('[data-start]').click();
+    for (let i = 0; i < 40; i++) {
+      const page = active();
+      slides.push(page.dataset.id);
+      if (page.scrollHeight - page.clientHeight > 1) over.push(`${page.dataset.id}: too tall`);
+      for (const el of page.querySelectorAll('p, h2, li, .tiles, .barrow, .chips')) {
+        const past = Math.max(el.scrollWidth - el.clientWidth, el.getBoundingClientRect().right - right);
+        if (past > 1) over.push(`${page.dataset.id}: ${el.tagName} too wide`);
+      }
+      if (page.dataset.id === 'card') break;
+      key('ArrowRight');
+    }
+    return { slides, over };
+  });
+  assert.equal(seen.slides.length, 19);
+  assert.deepEqual(seen.over, []);
+});
+
+test('with reduced motion, a slide waits to be tapped', { skip }, async () => {
+  // The same wait with motion on shows that the slide would otherwise have moved on.
+  const after9Seconds = async (still) => {
+    await open(demo, { still });
+    await browser.run(() => {
+      document.querySelector('[data-start]').click();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 9000));
+    return browser.run(() => document.querySelector('.slide.active').dataset.id);
+  };
+  assert.equal(await after9Seconds(true), 'agent-time');
+  assert.notEqual(await after9Seconds(false), 'agent-time');
+});
+
+test('after Play again the quiz can be answered again', { skip }, async () => {
+  await open(demo);
+  const verdict = await browser.run((goToSource) => {
+    const active = () => document.querySelector('.slide.active');
+    document.querySelector('[data-start]').click();
+    active().querySelector('[data-guess]').click();
+    new Function(`return (${goToSource})`)()('card');
+    active().querySelector('[data-replay]').click();
+    active().querySelector('[data-guess="420"]').click();
+    return active().querySelector('.verdict').textContent;
+  }, goTo.toString());
+  assert.equal(verdict, 'You guessed it.');
+});
+
+test('at 640 by 360, Start and Save are on screen', { skip }, async () => {
+  await open(demo, { size: { width: 640, height: 360 }, still: true });
+  const bottomOf = (selector) => document.querySelector(selector).getBoundingClientRect().bottom;
+  assert.ok((await browser.run(bottomOf, '[data-start]')) <= 360, 'Start');
+  await browser.run(goTo, 'card');
+  assert.ok((await browser.run(bottomOf, '.slide.active [data-save]')) <= 360, 'Save');
+});

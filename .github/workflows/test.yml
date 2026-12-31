@@ -6,18 +6,15 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Folded into one line, so it reads the same to every system's shell.
+      # Folded into one line by YAML.
       - run: >-
           node --disable-warning=ExperimentalWarning --test
           --experimental-test-coverage --test-coverage-exclude="tests/**"
@@ -30,3 +27,19 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: lcov.info
           disable_search: true
+
+  compatibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+        # The oldest Node the README promises, and the current one.
+        node: ['22.13.0', 'latest']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --disable-warning=ExperimentalWarning --test "tests/*.test.mjs" "tests/compat/*.test.mjs"
