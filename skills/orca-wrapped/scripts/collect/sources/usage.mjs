@@ -14,7 +14,9 @@ function read(file, fields) {
   const valid =
     Array.isArray(sessions) &&
     Array.isArray(dailyAggregates) &&
-    dailyAggregates.every((r) => typeof r.day === 'string' && [...fields, 'outputTokens'].every((f) => Number.isFinite(r[f])));
+    dailyAggregates.every(
+      (r) => /^\d{4}-\d{2}-\d{2}$/.test(r.day) && [...fields, 'outputTokens'].every((f) => Number.isInteger(r[f]) && r[f] >= 0),
+    );
   if (!valid) throw Object.assign(new Error('unexpected shape'), { code: 'SCHEMA' });
   return { sessions, rows: dailyAggregates };
 }

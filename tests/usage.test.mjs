@@ -76,6 +76,22 @@ test('a renamed token field drops only that agent', () => {
   assert.deepEqual(s.skipped, [{ source: 'usage:opencode', reason: 'SCHEMA' }]);
 });
 
+test('impossible token counts drop only that agent', () => {
+  for (const [name, change] of Object.entries({ negative: -5, fractional: 1.5, text: '5' })) {
+    const rows = [{ ...opencode.dailyAggregates[0], totalTokens: change }];
+    const s = usageOf({ ...files, 'orca-opencode-usage.json': { sessions: [], dailyAggregates: rows } });
+    assert.deepEqual(s.usage.byAgent.map((a) => a.agent), ['claude', 'codex'], name);
+    assert.deepEqual(s.skipped, [{ source: 'usage:opencode', reason: 'SCHEMA' }], name);
+  }
+});
+
+test('a day that is not a date drops only that agent', () => {
+  const rows = [{ ...opencode.dailyAggregates[0], day: 'yesterday' }];
+  const s = usageOf({ ...files, 'orca-opencode-usage.json': { sessions: [], dailyAggregates: rows } });
+  assert.deepEqual(s.usage.byAgent.map((a) => a.agent), ['claude', 'codex']);
+  assert.deepEqual(s.skipped, [{ source: 'usage:opencode', reason: 'SCHEMA' }]);
+});
+
 test('no usage files means no usage section', () => {
   const s = usageOf({});
   assert.equal(s.usage, undefined);
