@@ -1,3 +1,4 @@
+import { personality } from './personality.mjs';
 import * as orchestration from './sources/orchestration.mjs';
 import * as profile from './sources/profile.mjs';
 import * as sessions from './sources/sessions.mjs';
@@ -28,5 +29,7 @@ export function collect(orcaDir, { timeZone, now }) {
       summary.skipped.push({ source: name, reason: error.code ?? error.name });
     }
   }
+  const type = personality(summary);
+  if (type) summary.personality = type;
   return summary;
 }
