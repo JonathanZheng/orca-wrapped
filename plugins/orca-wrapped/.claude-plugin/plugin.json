@@ -5,6 +5,9 @@
   "author": { "name": "JonathanZheng" },
   "homepage": "https://github.com/JonathanZheng/orca-wrapped",
   "repository": "https://github.com/JonathanZheng/orca-wrapped",
+  "documentationUrl": "https://github.com/JonathanZheng/orca-wrapped#readme",
+  "supportUrl": "https://github.com/JonathanZheng/orca-wrapped/issues",
+  "privacyPolicyUrl": "https://github.com/JonathanZheng/orca-wrapped#privacy",
   "license": "MIT",
   "keywords": ["orca", "wrapped", "recap", "usage"]
 }

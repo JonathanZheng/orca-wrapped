@@ -62,3 +62,15 @@ test('the skill runs the command that the repository installs', () => {
   assert.ok(skill.includes(link) && read(folder, 'README.md').includes(link));
   assert.match(read(root, 'README.md'), /^#+ Install the command$/m);
 });
+
+test('gives the listing its documentation, support and privacy links', () => {
+  const plugin = JSON.parse(read(folder, '.claude-plugin', 'plugin.json'));
+  const repository = 'https://github.com/JonathanZheng/orca-wrapped';
+  assert.equal(plugin.documentationUrl, `${repository}#readme`);
+  assert.equal(plugin.supportUrl, `${repository}/issues`);
+  assert.equal(plugin.privacyPolicyUrl, `${repository}#privacy`);
+  // A privacy policy has to say what is collected and how long it is kept.
+  const privacy = read(root, 'README.md').split(/^## Privacy$/m)[1].split(/^## /m)[0];
+  assert.match(privacy, /author collects nothing/);
+  assert.match(privacy, /until you delete them/);
+});

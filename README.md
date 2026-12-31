@@ -21,11 +21,11 @@ A slide only appears when Orca has the data for it.
 
 ## Privacy
 
-It only reads Orca's files. Nothing is uploaded, and the story page works offline.
+It only reads Orca's files. Nothing is uploaded, the author collects nothing, and the story page works offline.
 
 If an agent runs it for you, the agent sees what the command prints: the path of the story, which usually includes your account name, and the names of any data it could not read. That output goes to the agent's model provider like anything else the agent reads. Your numbers and project names are not in it.
 
-It writes `orca.wrapped.html` and `summary.json` to `~/orca-wrapped-report`. Both can hold the folder names of your projects, so look before you send either one to someone. The share card never shows project names.
+It writes `orca.wrapped.html` and `summary.json` to `~/orca-wrapped-report`. Both can hold the folder names of your projects, so look before you send either one to someone. The share card never shows project names. The files stay on your computer until you delete them.
 
 ## Install
 
