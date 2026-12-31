@@ -120,10 +120,23 @@ test('a private name that looks ordinary is not passed on', () => {
   }
 });
 
+test('a long number on a public model name is not passed on', () => {
+  for (const name of ['gpt-6-12345678901234567890', 'claude-sonnet-4-829301', 'claude12345678-opus', 'qwen3-v482910', 'gpt-5-11-22-33-44']) {
+    assert.equal(cleanModel(name), 'custom model', name);
+  }
+});
+
+test('a release date is left off the model name', () => {
+  assert.equal(cleanModel('claude-haiku-4-5-20251001'), 'claude-haiku-4-5');
+  assert.equal(cleanModel('gpt-4o-2024-08-06'), 'gpt-4o');
+  assert.equal(cleanModel('kimi-k2-0905'), 'kimi-k2');
+  assert.equal(cleanModel('llama-3.1-405b-instruct'), 'llama-3.1-405b-instruct');
+});
+
 test('well known model and agent names are kept', () => {
   const models = ['claude-opus-5-5', 'claude-sonnet-4-5-20250929', 'claude-fable-5-2[1m]', 'gpt-6.3-astra', 'gpt-6.3-codex-high',
     'o3-mini', 'gemini-2.5-pro', 'deepseek-v4-pro', 'qwen2.5-coder:32b', 'kimi-k2.5', 'glm-5'];
-  for (const name of models) assert.equal(cleanModel(name), name.replace('[1m]', ''), name);
+  for (const name of models) assert.equal(cleanModel(name), name.replace('[1m]', '').replace(/-20250929$/, ''), name);
   for (const name of ['claude', 'codex', 'opencode', 'gemini', 'cursor']) assert.equal(cleanAgent(name), name);
 });
 
