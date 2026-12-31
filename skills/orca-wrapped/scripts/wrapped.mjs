@@ -41,8 +41,14 @@ function publish(files) {
   try {
     for (const [file, text] of files) {
       const temporary = `${file}.${process.pid}.tmp`;
-      fs.writeFileSync(temporary, text, { flag: 'wx', mode: 0o600 });
+      // Listed for removal once this run has created it, so that a half written file goes too.
+      const handle = fs.openSync(temporary, 'wx', 0o600);
       staged.push([temporary, file]);
+      try {
+        fs.writeFileSync(handle, text);
+      } finally {
+        fs.closeSync(handle);
+      }
     }
     for (const [temporary, file] of staged) fs.renameSync(temporary, file);
   } finally {

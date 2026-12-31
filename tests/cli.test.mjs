@@ -145,3 +145,27 @@ test('the stated Node versions match the ones accepted', () => {
     assert.match(fs.readFileSync(new URL(file, root), 'utf8'), /22\.13 or later \(on Node 23, 23\.4 or later\)/, file);
   }
 });
+
+// Runs the demo with a helper loaded first, to fail in ways a real disk does.
+function runWith(helper, out, env = {}) {
+  const preload = new URL(`helpers/${helper}`, import.meta.url).href;
+  const args = ['--import', preload, cli, '--demo', '--out', out, '--no-open'];
+  return spawnSync(process.execPath, args, { env: { ...process.env, ...env }, encoding: 'utf8' });
+}
+
+test('a write that fails halfway leaves nothing behind', () => {
+  const out = temp();
+  const result = runWith('full-disk.mjs', out);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /ENOSPC/);
+  assert.deepEqual(fs.readdirSync(out), []);
+});
+
+test('a file that already has a temporary name is left alone', () => {
+  const out = temp();
+  const result = runWith('taken-name.mjs', out, { TAKEN_IN: out });
+  assert.equal(result.status, 1, result.stderr);
+  const [kept, ...others] = fs.readdirSync(out);
+  assert.deepEqual(others, []);
+  assert.equal(fs.readFileSync(path.join(out, kept), 'utf8'), 'mine');
+});
