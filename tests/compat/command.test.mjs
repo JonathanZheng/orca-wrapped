@@ -7,7 +7,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { temp } from '../helpers/cli.mjs';
 
-const root = fileURLToPath(new URL('../..', import.meta.url));
+// Resolved so that it has no trailing backslash, which would escape the closing quote on Windows.
+const root = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const windows = process.platform === 'win32';
 
 /** npm and what it installs are batch files on Windows, which only a shell can start. */
