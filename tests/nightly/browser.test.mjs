@@ -112,6 +112,72 @@ test('the card saves as a 1080 by 1920 PNG', { skip }, async () => {
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1920]);
 });
 
+test('the saved story is the page exactly as it was built', { skip }, async () => {
+  const save = async (folder) => {
+    await browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
+    await tap('.slide.active [data-save-story]');
+    const file = path.join(folder, 'orca.wrapped.html');
+    await until(() => fs.existsSync(file), 'nothing was downloaded');
+    return fs.readFileSync(file, 'utf8');
+  };
+  // Text that a careless rebuild of the page would mangle.
+  const summary = structuredClone(demo);
+  summary.usage.topProjects[0].label = 'caf\u00e9 </script> /*__CARD__*/ $&';
+  await open(summary);
+  // Get well into the story, and add what a browser extension might, before saving.
+  await browser.run(goTo, 'card');
+  await browser.run(() => {
+    document.body.dataset.injected = 'yes';
+    document.body.append(document.createElement('aside'));
+    for (const id of ['fonts', 'wrapped-data']) document.getElementById(id).append(' ');
+  });
+  const folder = temp();
+  const first = await save(folder);
+  assert.equal(first, buildHtml(summary));
+
+  const loaded = new Promise((resolve) => browser.listen(({ method }) => method === 'Page.loadEventFired' && resolve()));
+  problems = [];
+  await browser.send('Page.navigate', { url: pathToFileURL(path.join(folder, 'orca.wrapped.html')).href });
+  await loaded;
+  assert.equal(await browser.run(() => document.querySelector('.slide.active').dataset.id), 'cover');
+  assert.equal(await browser.run(goTo, 'card'), 'card');
+  assert.deepEqual(problems, []);
+  assert.equal(await save(temp()), first);
+});
+
+test('the pod chart bars are wide enough to see on a phone', { skip }, async () => {
+  await open(stress(), { still: true });
+  await browser.run(goTo, 'pod');
+  const widths = await browser.run(() => [...document.querySelectorAll('.slide.active .podbars i')].map((bar) => bar.getBoundingClientRect().width));
+  assert.ok(widths.length > 0, 'no bars');
+  assert.ok(Math.min(...widths) >= 6, `thinnest bar is ${Math.min(...widths)}px`);
+});
+
+test('the buttons on the last slide each keep to one line', { skip }, async () => {
+  for (const size of [PHONE, { width: 320, height: 568 }]) {
+    await open(demo, { size, still: true });
+    await browser.run(goTo, 'card');
+    await browser.run(() => document.fonts.ready.then(() => true));
+    const { lines, outside } = await browser.run(() => {
+      const stage = document.querySelector('#stage').getBoundingClientRect();
+      const buttons = [...document.querySelectorAll('.slide.active .actions button')];
+      return {
+        lines: buttons.map((button) => {
+          const text = document.createRange();
+          text.selectNodeContents(button);
+          return text.getClientRects().length;
+        }),
+        outside: [...buttons, document.querySelector('.slide.active .actions+.small')].filter((element) => {
+          const box = element.getBoundingClientRect();
+          return box.left < stage.left || box.right > stage.right || box.bottom > stage.bottom;
+        }).length,
+      };
+    });
+    assert.deepEqual(lines, [1, 1, 1], `at ${size.width} wide`);
+    assert.equal(outside, 0, `off the stage at ${size.width} wide`);
+  }
+});
+
 /** Every slide of the demo, with numbers in the hundreds of millions and the longest names. */
 function stress() {
   const big = (value) => {
@@ -122,7 +188,7 @@ function stress() {
   };
   const summary = { ...big(demo), generatedAt: demo.generatedAt, coverage: demo.coverage, personality: demo.personality };
   summary.orchestration.peakOverlap = 240;
-  summary.orchestration.timeline = demo.orchestration.timeline;
+  summary.orchestration.dailyPeaks = Array.from({ length: 365 }, (_, i) => ({ day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), peak: (i % 9) + 1 }));
   summary.usage.topProjects = ['W', 'M', 'N'].map((letter) => ({ label: letter.repeat(40), tokens: 987_654_321 }));
   summary.usage.topModels = summary.usage.topModels.map((m) => ({ ...m, model: 'W'.repeat(40) }));
   summary.profile.features = demo.profile.features.map((f) => ({ ...f, id: 'w'.repeat(40), count: 987_654_321 }));

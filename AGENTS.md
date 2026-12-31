@@ -18,4 +18,5 @@ Each rule comes from a mistake made here. Where a check enforces it, the check i
 - The install command in the README names one commit. After a change to the program or `package.json`, move it to the merged commit in a follow-up pull request. A commit cannot name itself. Check: `tests/directory.test.mjs` (that it names a commit, not that it is the newest).
 
 ## Pull requests
+- Commit subjects and pull request titles start with a plain prefix, such as `feat:` or `fix:`, with no scope in brackets. Check for commits: `tests/repository.test.mjs`. Titles are checked by eye.
 - Check that a pull request is still open before pushing to its branch. A fix pushed after a merge never reaches `main`.

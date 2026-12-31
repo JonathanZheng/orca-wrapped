@@ -70,7 +70,14 @@
 
     if (o?.peakOverlap > 0) {
       // Not a near-black slide: the orcas are black and would vanish into it.
-      add('pod', 'lagoon', 'orchestration',{ peak: o.peakOverlap, timeline: o.timeline }, { dur: 9500, energy: 4, cue: 'impact' });
+      // The footer names the days the chart draws, which work past midnight can carry beyond the other slides'.
+      const [first, last] = [o.dailyPeaks[0], o.dailyPeaks.at(-1)];
+      add('pod', 'lagoon', 'orchestration', { peak: o.peakOverlap, dailyPeaks: o.dailyPeaks }, {
+        dur: 9500,
+        energy: 4,
+        cue: 'impact',
+        ...(first && { range: rangeText({ from: first.day, to: last.day }) }),
+      });
     }
 
     const agents = (usage?.byAgent ?? []).filter((a) => a.tokens > 0 || a.sessions > 0).sort((a, b) => b.tokens - a.tokens);
@@ -171,14 +178,20 @@
       .map((t, i) => `<div class="tile pop" style="--d:${0.3 + i * 0.15}s"><b>${t[0]}</b><span>${t[1]}</span></div>`)
       .join('')}</div>`;
 
-  function timelineChart(timeline, peak) {
-    const last = Math.max(1, timeline.at(-1)?.[0] ?? 1);
-    let path = 'M0 40';
-    for (const [minute, open] of timeline) {
-      const x = ((minute / last) * 100).toFixed(2);
-      path += `H${x}V${(40 - (open / Math.max(1, peak)) * 36).toFixed(2)}`;
-    }
-    return `<svg class="chart a" style="--d:.7s" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Assignments open over time, peak ${peak}"><path d="${path}V40Z"/></svg>`;
+  // More than this and the bars get too thin to read on a phone, so days are merged.
+  const MAX_BARS = 30;
+  function podChart(dailyPeaks) {
+    const size = Math.max(1, Math.ceil(dailyPeaks.length / MAX_BARS));
+    const peaks = Array.from({ length: Math.ceil(dailyPeaks.length / size) }, (_, i) =>
+      Math.max(...dailyPeaks.slice(i * size, (i + 1) * size).map((d) => d.peak)),
+    );
+    const top = Math.max(1, ...peaks);
+    const caption = size === 1 ? 'Biggest pod each day' : `Biggest pod in each ${size} days`;
+    const bars = peaks
+      .map((n) => `<i class="${n === top ? 'top' : n ? '' : 'quiet'}" style="height:${n ? ((n / top) * 100).toFixed(1) : 6}%"></i>`)
+      .join('');
+    return `<div class="podbars a" style="--d:.7s" role="img" aria-label="${caption}, the biggest ${top}">${bars}</div>
+<p class="small a" style="--d:.8s">${caption}</p>`;
   }
 
   const VIEWS = {
@@ -206,7 +219,7 @@ ${days >= 1 ? line(`That is ${days.toFixed(1).replace(/\.0$/, '')} days of agent
     },
 
     pod: (s) => {
-      const { peak, timeline } = s.props;
+      const { peak, dailyPeaks } = s.props;
       // One orca to a line runs off a phone screen past 7, so a bigger pod swims in rows.
       const crowd = peak > 7;
       const swimmers = Array.from({ length: Math.min(peak, 12) }, (_, i) =>
@@ -216,7 +229,7 @@ ${days >= 1 ? line(`That is ${days.toFixed(1).replace(/\.0$/, '')} days of agent
 ${big(peak)}
 <p class="h3 a" style="--d:.45s">${plural(peak, 'overlapping assignment')}</p>
 <div class="school${crowd ? ' crowd' : ''} a" style="--d:.55s">${swimmers}</div>
-${timelineChart(timeline, peak)}${foot(s)}`;
+${podChart(dailyPeaks)}${foot(s)}`;
     },
 
     headliners: (s) => {
@@ -342,7 +355,8 @@ ${line(esc(props.blurb), 1.5)}
     card: () => `<h2 class="h3 a" style="--d:.1s">Your card. Pick up to three numbers.</h2>
 <div class="chips"></div>
 <canvas class="cardimg" aria-label="Preview of the image that will be saved"></canvas>
-<div class="actions"><button data-save>Save image</button><button class="ghost" data-replay>Play again</button></div>`,
+<div class="actions"><button data-save>Save image</button><button class="ghost" data-save-story>Save story</button><button class="ghost" data-replay>Play again</button></div>
+<p class="small">The story file holds your project names. The image does not.</p>`,
   };
 
   const view = (slide) => VIEWS[slide.id](slide);

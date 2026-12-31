@@ -100,31 +100,11 @@
     "dispatches": 3,
     "biggestRun": 3,
     "peakOverlap": 2,
-    "timeline": [
-      [
-        0,
-        1
-      ],
-      [
-        30,
-        2
-      ],
-      [
-        60,
-        1
-      ],
-      [
-        90,
-        0
-      ],
-      [
-        300,
-        1
-      ],
-      [
-        345,
-        0
-      ]
+    "dailyPeaks": [
+      {
+        "day": "2026-05-01",
+        "peak": 2
+      }
     ],
     "encores": 1,
     "longestTaskMinutes": 65,

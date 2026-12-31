@@ -57,19 +57,7 @@ test('counts runs, dispatches and the biggest run', () => {
 test('overlap merges one session and lets an end free its place before a start', () => {
   const { orchestration: o } = read(db({ dispatches: team }));
   assert.equal(o.peakOverlap, 2);
-  assert.deepEqual(o.timeline[0], [0, 1]);
-  assert.deepEqual(o.timeline[1], [30, 2]);
-  assert.equal(Math.max(...o.timeline.map(([, n]) => n)), 2);
-});
-
-test('a long timeline is cut to 200 points and keeps its peak', () => {
-  const rows = [];
-  for (let i = 0; i < 400; i++) rows.push(dispatch(`d${i}`, 'r', `s${i}`, clock(i), clock(i + 1)));
-  rows.push(dispatch('x', 'r', 'sx', '03:00', '03:01'), dispatch('y', 'r', 'sy', '03:00', '03:01'));
-  const { orchestration: o } = read(db({ dispatches: rows }));
-  assert.ok(o.timeline.length <= 200);
-  assert.equal(o.peakOverlap, 3);
-  assert.equal(Math.max(...o.timeline.map(([, n]) => n)), 3);
+  assert.deepEqual(o.dailyPeaks, [{ day: '2026-05-01', peak: 2 }]);
 });
 
 test('an encore needs the same session and the same run', () => {
@@ -154,13 +142,41 @@ test('task text and message bodies never reach the summary', () => {
   assert.doesNotMatch(JSON.stringify(s), /CANARY/);
 });
 
-test('a cut timeline still shows the idle gaps and ends at zero', () => {
-  // 300 one minute jobs, each followed by an idle minute.
-  const rows = [];
-  for (let i = 0; i < 300; i++) rows.push(dispatch(`d${i}`, 'r', `s${i}`, clock(i * 2), clock(i * 2 + 1)));
+const run = (id, start, end) => ({ id, run_id: 'r', assignee_orca_session_id: id, dispatched_at: start, completed_at: end });
+const peaks = (rows, timeZone = 'UTC') => read(db({ dispatches: rows }), { ...ctx, timeZone }).orchestration.dailyPeaks;
+
+test('a quiet day between two busy ones has a peak of zero', () => {
+  const rows = [run('a', '2026-05-01 10:00:00', '2026-05-01 11:00:00'), run('b', '2026-05-03 10:00:00', '2026-05-03 11:00:00')];
+  assert.deepEqual(peaks(rows), [
+    { day: '2026-05-01', peak: 1 },
+    { day: '2026-05-02', peak: 0 },
+    { day: '2026-05-03', peak: 1 },
+  ]);
+});
+
+test('an assignment past midnight counts on both days, one ending at midnight does not', () => {
+  assert.deepEqual(peaks([run('a', '2026-05-01 23:00:00', '2026-05-02 01:00:00')]), [
+    { day: '2026-05-01', peak: 1 },
+    { day: '2026-05-02', peak: 1 },
+  ]);
+  assert.deepEqual(peaks([run('a', '2026-05-01 23:00:00', '2026-05-02 00:00:00')]), [{ day: '2026-05-01', peak: 1 }]);
+});
+
+test("days are the user's own, not UTC's", () => {
+  // 23:30 in UTC is already the next morning in Tokyo.
+  const rows = [run('a', '2026-05-01 23:30:00', '2026-05-01 23:45:00')];
+  assert.deepEqual(peaks(rows, 'Asia/Tokyo'), [{ day: '2026-05-02', peak: 1 }]);
+});
+
+test('a date Orca could not have written is left out of the pod, however far off it is', () => {
+  const good = run('good', '2026-05-01 10:00:00', '2026-05-01 11:00:00');
+  const rows = [
+    good,
+    run('ancient', '1800-01-01 00:00:00', '2026-05-01 12:00:00'),
+    run('endless', '2026-05-01 10:00:00', '9999-12-31 00:00:00'),
+    run('later', '2026-05-01 10:00:00', '2026-07-02 00:00:00'),
+  ];
   const { orchestration: o } = read(db({ dispatches: rows }));
-  assert.ok(o.timeline.length <= 200);
-  assert.deepEqual(o.timeline[0], [0, 1]);
-  assert.deepEqual(o.timeline.at(-1), [599, 0]);
-  assert.ok(o.timeline.filter(([, n]) => n === 0).length > 50);
+  assert.deepEqual(o.dailyPeaks, [{ day: '2026-05-01', peak: 1 }]);
+  assert.equal(o.peakOverlap, 1);
 });

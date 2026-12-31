@@ -15,6 +15,11 @@ export function hourOf(ms, timeZone) {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(ms));
 }
 
+/** The calendar day after a 'YYYY-MM-DD' day. */
+export function nextDay(day) {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+}
+
 // Orca writes both 'YYYY-MM-DD HH:MM:SS' and ISO timestamps. Both are UTC.
 const STAMP = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2}(?:\.\d+)?)Z?$/;
 
