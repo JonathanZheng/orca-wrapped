@@ -31,7 +31,7 @@ export function collect(orcaDir, { timeZone, now, year }) {
   const inside = inYear(year, timeZone);
   // A file written before its own first event, or later than now, cannot date anything.
   const impossible = written < a.firstEventAt || written > now + DAY_MS;
-  if (impossible || !inside(a.firstEventAt) || !inside(last)) return { sections: {}, coverage: {}, leftOut: ['stats'] };
+  if (impossible || !inside(a.firstEventAt) || !inside(written)) return { sections: {}, coverage: {}, leftOut: ['stats'] };
   return {
     sections: {
       stats: {

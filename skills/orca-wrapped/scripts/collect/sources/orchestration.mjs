@@ -115,8 +115,8 @@ function read(db, timeZone, now, year) {
   const written = (types.get('escalation') ?? 0) + (types.get('handoff') ?? 0);
   if (!rows.length && !dailyPeaks.length && !tasks.length && !written) return null;
   const sortedDays = [...days.keys()].sort();
-  // With no assignment started, the days still worked date the section.
-  const covered = sortedDays.length ? sortedDays : dailyPeaks.map((d) => d.day);
+  // A year's dates also take in the days it was worked, which can begin before its first assignment.
+  const covered = year ? [...sortedDays, ...dailyPeaks.map((d) => d.day)].sort() : sortedDays;
   return {
     section: {
       runs: new Set(rows.map((r) => r.run_id)).size,

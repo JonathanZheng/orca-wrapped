@@ -303,3 +303,18 @@ test('a year between two busy ones, with no agent at work, has no pod days', () 
   const o = read(spec, 2025).orchestration;
   assert.deepEqual([o.dispatches, o.tasks, o.peakOverlap, o.dailyPeaks], [0, 1, 0, []]);
 });
+
+test('the clock allowance does not reach into the next year', () => {
+  const dir = makeOrcaDir({ 'orca-stats.json': stats(NEW) });
+  const written = new Date('2027-01-01T00:01:00Z');
+  fs.utimesSync(path.join(dir, 'orca-stats.json'), written, written);
+  const s = collect(dir, { timeZone: 'UTC', now: Date.parse('2026-12-31T23:59:00Z'), year: 2026 });
+  assert.equal(s.stats, undefined);
+  assert.deepEqual(s.leftOut, ['stats']);
+});
+
+test('the dates of a year reach back to work carried into it', () => {
+  const carried = { ...dispatch('old1', '2025-12-31'), dispatched_at: '2025-12-31 23:00:00', completed_at: '2026-01-01T01:00:00.000Z' };
+  const s = read({ 'orchestration.db': orchestration([carried, dispatch('new1', NEW)]) }, 2026);
+  assert.deepEqual(s.coverage.orchestration, { from: '2026-01-01', to: NEW });
+});
