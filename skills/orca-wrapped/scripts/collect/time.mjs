@@ -19,3 +19,11 @@ export function parseUtc(text) {
   if (Number.isNaN(ms)) throw Object.assign(new Error('unexpected date'), { code: 'SCHEMA' });
   return ms;
 }
+
+/** The first and last day among some moments, or null when there are none. */
+export function spanOf(times, timeZone) {
+  const known = times.filter((t) => Number.isFinite(t) && t > 0);
+  if (!known.length) return null;
+  const ends = [Math.min, Math.max].map((pick) => known.reduce((a, b) => pick(a, b)));
+  return { from: dayOf(ends[0], timeZone), to: dayOf(ends[1], timeZone) };
+}
