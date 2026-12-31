@@ -1,7 +1,7 @@
 {
   "name": "orca-wrapped",
   "displayName": "Orca Wrapped",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A Wrapped style recap of how you used Orca, built from data on your own computer. Needs the orca-wrapped command. Unofficial.",
   "author": { "name": "JonathanZheng" },
   "homepage": "https://github.com/JonathanZheng/orca-wrapped",
