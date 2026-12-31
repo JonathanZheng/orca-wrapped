@@ -17,4 +17,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --disable-warning=ExperimentalWarning --test "tests/*.test.mjs"
+      # Folded into one line, so it reads the same to every system's shell.
+      - run: >-
+          node --disable-warning=ExperimentalWarning --test
+          --experimental-test-coverage --test-coverage-exclude="tests/**"
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=lcov.info
+          "tests/*.test.mjs"
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lcov.info
+          disable_search: true
