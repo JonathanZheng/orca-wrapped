@@ -28,7 +28,9 @@
   const rangeText = ({ from, to }) => (from === to ? dayText(from) : `${dayText(from)} to ${dayText(to)}`);
   const hourText = (h) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
   const minutesText = (m) => (m < 60 ? `${m} ${plural(m, 'minute')}` : `${Math.floor(m / 60)}h ${m % 60}m`);
-  const asOf = (summary) => dayText(String(summary.generatedAt).slice(0, 10));
+  // The day where the report was made. Cutting the UTC timestamp can give the day before or after.
+  const asOf = (summary) =>
+    dayText(new Intl.DateTimeFormat('en-CA', { timeZone: summary.timeZone }).format(new Date(summary.generatedAt)));
 
   /** The whole period any source covers. */
   function period(summary) {
@@ -227,7 +229,7 @@ ${timelineChart(timeline, peak)}${foot(s)}`;
         .slice(0, 4)
         .map(([name, detail], i) => `<li class="row a" style="--d:${0.3 + i * 0.12}s"><span class="n">${i + 1}</span><span class="t"><b>${esc(name)}</b><small>${esc(detail)}</small></span></li>`)
         .join('')}</ol>
-${projects.length ? line(`Where the work went: ${projects.map((p) => `<b>${esc(p.label)}</b>`).join(', ')}`, 0.9) : ''}${foot(s)}`;
+${projects.length ? line(`Where the work went: ${projects.map((p) => `<b class="place">${esc(p.label)}</b>`).join(', ')}`, 0.9) : ''}${foot(s)}`;
     },
 
     crossover: (s) => `${title('You mix your models')}

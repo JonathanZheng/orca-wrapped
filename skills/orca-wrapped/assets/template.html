@@ -38,7 +38,8 @@ Fonts: Bricolage Grotesque (Copyright 2022 The Bricolage Grotesque Project Autho
 html,body{height:100%;background:#03121d;color:#EDF7F6;font-family:var(--display);overflow:hidden;-webkit-tap-highlight-color:transparent}
 body{display:grid;place-items:center}
 .stage{position:relative;height:min(calc(100dvh - 28px),940px);aspect-ratio:9/16;max-width:100vw;container-type:size;border-radius:22px;overflow:clip;box-shadow:0 30px 120px rgba(0,0,0,.55);user-select:none;-webkit-user-select:none;touch-action:manipulation}
-@media (max-width:640px),(max-height:520px){.stage{height:100dvh;width:100vw;aspect-ratio:auto;border-radius:0}}
+/* Never wider than 9:16. Type is sized from the width, so a wider stage pushes it off the bottom. */
+@media (max-width:640px),(max-height:520px){.stage{height:100dvh;width:min(100vw,100dvh*9/16);aspect-ratio:auto;border-radius:0}}
 .bars{position:absolute;top:2.6cqw;left:3cqw;right:3cqw;display:flex;gap:.8cqw;z-index:50}
 .bar{flex:1;height:.8cqw;min-height:3px;border-radius:9px;background:rgba(127,127,127,.35);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:currentColor;border-radius:9px}
@@ -66,6 +67,7 @@ body{display:grid;place-items:center}
 .h3{font-weight:700;font-size:6cqw;line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
 .big{font-weight:800;line-height:.9;letter-spacing:-.045em;font-stretch:75%;font-variant-numeric:tabular-nums;margin-top:4cqw;color:var(--ac)}
 .body{font-weight:500;font-size:4.6cqw;line-height:1.3}
+.place{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .small{font:500 3cqw/1.4 var(--display);opacity:.8}
 .range{font:400 2.7cqw/1.4 var(--mono);opacity:.75}
 .spacer{flex:1 1 0!important}
@@ -303,6 +305,16 @@ const Music = (() => {
     }
   }
 
+  // A quiz seen again, by going back or Play again, can be answered again.
+  function resetQuiz(page) {
+    for (const option of page.querySelectorAll('[data-guess]')) {
+      option.disabled = false;
+      option.classList.remove('right', 'wrong');
+    }
+    const verdict = page.querySelector('.verdict');
+    if (verdict) verdict.textContent = '';
+  }
+
   function show(i) {
     idx = Math.max(0, Math.min(slides.length - 1, i));
     const slide = slides[idx], page = pages[idx];
@@ -312,6 +324,7 @@ const Music = (() => {
     elapsed = 0;
     waitUntil = 0;
     t0 = performance.now();
+    resetQuiz(page);
     countUp(page);
     fillBars(page);
     if (slide.id === 'card') card(page);
