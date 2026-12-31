@@ -1,6 +1,7 @@
 import * as stats from './sources/stats.mjs';
+import * as usage from './sources/usage.mjs';
 
-const SOURCES = { stats };
+const SOURCES = { stats, usage };
 
 /** Reads every source into one summary. A source that fails is listed and left out. */
 export function collect(orcaDir, { timeZone, now }) {
@@ -17,6 +18,8 @@ export function collect(orcaDir, { timeZone, now }) {
       if (!result) continue;
       Object.assign(summary, result.sections);
       Object.assign(summary.coverage, result.coverage);
+      // A source made of several files reports the ones it had to leave out.
+      summary.skipped.push(...(result.skipped ?? []));
     } catch (error) {
       // Codes only: messages can quote file contents and paths.
       summary.skipped.push({ source: name, reason: error.code ?? error.name });
