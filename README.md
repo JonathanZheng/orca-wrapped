@@ -5,7 +5,7 @@
 
 A Wrapped style recap of how you used [Orca](https://orca.dev), built from data on your own computer. Unofficial: it is not made or endorsed by the Orca team.
 
-![Four slides from the story, made from invented demo data](docs/screenshots/story-page.jpeg)
+![Five screens from the story, made from invented demo data](docs/screenshots/story-page.jpeg)
 
 ## What you get
 
@@ -21,11 +21,11 @@ A slide only appears when Orca has the data for it.
 
 ## Privacy
 
-It only reads Orca's files. Nothing is uploaded, and the story page works offline.
+It only reads Orca's files. Nothing is uploaded, the author collects nothing, and the story page works offline.
 
-If an agent runs it for you, the agent sees what the command prints: the path of the story, which usually includes your account name, and the names of any data it could not read. That output goes to the agent's model provider like anything else the agent reads. Your numbers and project names are not in it.
+If an agent runs it for you, the agent sees what the command prints: the path of the story and the names of any data it could not read. The path includes the folder the story was written to, so it usually holds your account name, and any name in a folder you pick with `--out`. That output goes to the agent's model provider like anything else the agent reads. The command does not print your numbers or project labels from Orca.
 
-It writes `orca.wrapped.html` and `summary.json` to `~/orca-wrapped-report`. Both can hold the folder names of your projects, so look before you send either one to someone. The share card never shows project names.
+It writes `orca.wrapped.html` and `summary.json` to `~/orca-wrapped-report`. Both can hold the folder names of your projects, so look before you send either one to someone. The share card never shows project names. The demo writes `demo.wrapped.html` and `demo-summary.json`, so it never replaces your own story. The files stay on your computer until you delete them.
 
 ## Install
 
@@ -46,7 +46,17 @@ npx skills add JonathanZheng/orca-wrapped --skill orca-wrapped -g -a claude-code
 
 Name only the agents you use. Then ask your agent for your "orca wrapped".
 
-**Without an agent**, from a copy of this repository:
+### Install the command
+
+This gives you an `orca-wrapped` command. The plugin in the Claude plugin directory holds instructions only and runs it, so install it if you added the plugin from there:
+
+```bash
+npm install -g https://github.com/JonathanZheng/orca-wrapped/archive/refs/heads/main.tar.gz
+```
+
+Run `orca-wrapped --demo` to check it. Remove it with `npm uninstall -g orca-wrapped`.
+
+**Without installing anything**, from a copy of this repository:
 
 ```bash
 node skills/orca-wrapped/scripts/wrapped.mjs

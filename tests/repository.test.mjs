@@ -1,0 +1,21 @@
+// Mistakes made once in this repository, checked so they are not made again. See AGENTS.md.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+// A saved summary.json was once ignored by git: the tests passed here and failed on CI.
+// A downloaded copy of the source has no .git to ask. In a checkout, git failing is a failure.
+const skip = !fs.existsSync(new URL('../.git', import.meta.url)) && 'not a git checkout';
+
+test('git ignores nothing under tests or plugins', { skip }, () => {
+  const result = spawnSync('git', ['ls-files', '--others', '--ignored', '--exclude-standard', '--', 'tests', 'plugins'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, String(result.error ?? result.stderr));
+  assert.deepEqual(result.stdout.split('\n').filter((file) => file && !file.endsWith('.DS_Store')), []);
+});

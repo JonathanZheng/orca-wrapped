@@ -1,0 +1,11 @@
+{
+  "name": "orca-wrapped",
+  "version": "0.1.0",
+  "description": "A Wrapped style recap of how you used Orca, built from data on your own computer. Unofficial.",
+  "author": "JonathanZheng",
+  "license": "MIT",
+  "repository": "github:JonathanZheng/orca-wrapped",
+  "bin": { "orca-wrapped": "skills/orca-wrapped/scripts/wrapped.mjs" },
+  "files": ["skills/orca-wrapped/"],
+  "engines": { "node": ">=22.13.0 <23 || >=23.4.0" }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "orca-wrapped",
+  "displayName": "Orca Wrapped",
+  "version": "0.1.0",
+  "description": "A Wrapped style recap of how you used Orca, built from data on your own computer. Needs the orca-wrapped command. Unofficial.",
+  "author": { "name": "JonathanZheng" },
+  "homepage": "https://github.com/JonathanZheng/orca-wrapped",
+  "repository": "https://github.com/JonathanZheng/orca-wrapped",
+  "documentationUrl": "https://github.com/JonathanZheng/orca-wrapped#readme",
+  "supportUrl": "https://github.com/JonathanZheng/orca-wrapped/issues",
+  "privacyPolicyUrl": "https://github.com/JonathanZheng/orca-wrapped#privacy",
+  "license": "MIT",
+  "keywords": ["orca", "wrapped", "recap", "usage"]
+}
