@@ -62,10 +62,10 @@ For the story of one year, name it: `/orca-wrapped 2026`, or ask for your "orca 
 This gives you an `orca-wrapped` command. The plugin in the Claude plugin directory holds instructions only and runs it, so install it if you added the plugin from there:
 
 ```bash
-npm install -g https://github.com/JonathanZheng/orca-wrapped/archive/7386822be2bf9b9a98c139013b9612bf1d071071.tar.gz
+npm install -g https://github.com/JonathanZheng/orca-wrapped/archive/885b2dc870e8ad1bb1b8e5369dc886d259b29c74.tar.gz
 ```
 
-The address names one commit, so you can [read the exact code](https://github.com/JonathanZheng/orca-wrapped/tree/7386822be2bf9b9a98c139013b9612bf1d071071) before you install it.
+The address names one commit, so you can [read the exact code](https://github.com/JonathanZheng/orca-wrapped/tree/885b2dc870e8ad1bb1b8e5369dc886d259b29c74) before you install it.
 
 Run `orca-wrapped --demo` to check it. Remove it with `npm uninstall -g orca-wrapped`.
 
