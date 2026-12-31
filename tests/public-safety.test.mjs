@@ -2,26 +2,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import path from 'node:path';
+import { scanRepo } from './helpers/scan.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const HOME_PATH = /(\/Users\/|\/home\/|[A-Z]:\\{1,2}Users\\{1,2})[A-Za-z0-9._-]+/;
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-const ALLOWED_EMAIL = /@(example\.com|users\.noreply\.github\.com)$/;
-const BINARY = /\.(woff2?|png|jpe?g|gif|ico)$/i;
-
-const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' })
-  .split('\n')
-  .filter((f) => f && !BINARY.test(f) && fs.existsSync(path.join(root, f)));
 
 test('no file holds a home path or an email address', () => {
-  const found = [];
-  for (const file of files) {
-    const text = fs.readFileSync(path.join(root, file), 'utf8');
-    if (HOME_PATH.test(text)) found.push(`${file}: home path`);
-    if ((text.match(EMAIL) ?? []).some((e) => !ALLOWED_EMAIL.test(e))) found.push(`${file}: email address`);
+  assert.deepEqual(scanRepo(root), []);
+});
+
+// Canaries are put together at run time so that this file passes its own scan.
+const BACKSLASH = '\\';
+const address = (user, domain) => [user, domain].join('@');
+
+function repoWith(name, text) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orca-scan-'));
+  execFileSync('git', ['init', '-q'], { cwd: dir });
+  fs.writeFileSync(path.join(dir, name), text);
+  return dir;
+}
+
+test('scans files whose names are not plain ASCII', () => {
+  const dir = repoWith('café.md', address('someone', 'corp.test'));
+  assert.deepEqual(scanRepo(dir), ['café.md: email address']);
+});
+
+test('catches home paths however they are written', () => {
+  const paths = [
+    ['', 'Users', 'someone'].join('/'),
+    ['', 'home', 'émile'].join('/'),
+    ['c:', 'users', 'someone'].join(BACKSLASH),
+    ['D:', 'Users', 'someone'].join(BACKSLASH + BACKSLASH),
+  ];
+  for (const leak of paths) {
+    assert.deepEqual(scanRepo(repoWith('a.txt', `see ${leak}`)), ['a.txt: home path'], leak);
   }
-  assert.deepEqual(found, []);
+});
+
+test('catches email addresses with accented letters', () => {
+  assert.deepEqual(scanRepo(repoWith('a.txt', address('josé', 'corp.test'))), ['a.txt: email address']);
+});
+
+test('lets example and noreply addresses through', () => {
+  const text = [address('a', 'example.com'), address('1+a', 'users.noreply.github.com'), 'uses actions/checkout@v4'].join(' ');
+  assert.deepEqual(scanRepo(repoWith('a.txt', text)), []);
 });

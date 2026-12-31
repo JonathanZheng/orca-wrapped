@@ -26,6 +26,12 @@ test('an explicit folder beats the environment, which beats the platform default
   assert.equal(resolveOrcaDir({ env, platform: 'darwin', home, override: at('xdg') }), at('xdg'));
 });
 
+test('returns null when the path is a file', () => {
+  const file = at('elsewhere', 'x');
+  assert.equal(resolveOrcaDir({ env: {}, platform: 'darwin', home, override: file }), null);
+  assert.equal(resolveOrcaDir({ env: { ORCA_WRAPPED_DATA_DIR: file }, platform: 'darwin', home }), null);
+});
+
 test('returns null when the folder is missing', () => {
   assert.equal(resolveOrcaDir({ env: {}, platform: 'darwin', home: at('nobody') }), null);
   assert.equal(resolveOrcaDir({ env: {}, platform: 'darwin', home, override: at('nope') }), null);
