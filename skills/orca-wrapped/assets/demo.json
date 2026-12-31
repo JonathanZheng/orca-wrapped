@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-06-30T12:00:00.000Z",
+  "timeZone": "UTC",
+  "coverage": {
+    "stats": { "from": "2026-01-12", "to": "2026-06-30" },
+    "usage": { "from": "2026-01-12", "to": "2026-06-29" },
+    "orchestration": { "from": "2026-02-03", "to": "2026-06-28" },
+    "sessions": { "from": "2026-03-01", "to": "2026-06-29" },
+    "journal": { "from": "2026-03-01", "to": "2026-06-29" },
+    "prs": { "from": "2026-03-04", "to": "2026-06-27" },
+    "workerShare": { "from": "2026-02-03", "to": "2026-06-29" },
+    "profile": { "from": "2026-01-12", "to": "2026-06-30" }
+  },
+  "skipped": [],
+  "stats": { "agentsSpawned": 420, "prsCreated": 57, "agentHours": 186.4 },
+  "usage": {
+    "byAgent": [
+      { "agent": "claude", "tokens": 812000000, "sessions": 340 },
+      { "agent": "codex", "tokens": 264000000, "sessions": 120 },
+      { "agent": "opencode", "tokens": 31000000, "sessions": 22 }
+    ],
+    "topModels": [
+      { "model": "claude-opus-4", "agent": "claude", "outputTokens": 9400000 },
+      { "model": "gpt-5-codex", "agent": "codex", "outputTokens": 4100000 },
+      { "model": "claude-sonnet-4", "agent": "claude", "outputTokens": 2700000 },
+      { "model": "deepseek-v4", "agent": "opencode", "outputTokens": 800000 }
+    ],
+    "mixedModelSessions": 36,
+    "activeDays": 118,
+    "topProjects": [
+      { "label": "tide-tracker", "tokens": 402000000 },
+      { "label": "reef-api", "tokens": 210000000 },
+      { "label": "kelp-docs", "tokens": 88000000 }
+    ]
+  },
+  "orchestration": {
+    "runs": 31,
+    "tasks": 240,
+    "dispatches": 286,
+    "biggestRun": 34,
+    "peakOverlap": 7,
+    "timeline": [[0, 1], [40, 2], [95, 4], [130, 3], [190, 7], [230, 5], [300, 2], [380, 4], [450, 1], [520, 6], [600, 3], [660, 0]],
+    "encores": 41,
+    "longestTaskMinutes": 214,
+    "busiestDay": { "day": "2026-05-14", "dispatches": 26 },
+    "outcomes": { "succeeded": 241, "failed": 19, "stopped": 26 },
+    "escalations": 12,
+    "handoffs": 9,
+    "hours": [6, 4, 2, 1, 0, 0, 1, 3, 9, 18, 24, 22, 14, 19, 27, 30, 25, 17, 11, 9, 13, 16, 10, 5],
+    "topAgents": [
+      { "agent": "codex", "dispatches": 140 },
+      { "agent": "claude", "dispatches": 122 },
+      { "agent": "opencode", "dispatches": 24 }
+    ]
+  },
+  "workerShare": { "matchedTokens": 620000000, "workerTokens": 279000000, "totalTokens": 1107000000 },
+  "sessions": { "total": 190, "auto": 154, "ask": 21, "other": 15 },
+  "journal": { "toolCalls": 14200, "messagesReceived": 910, "approvals": 64, "questions": 38, "queued": 73 },
+  "prs": { "opened": 44, "pushed": 61, "passedChecks": 102 },
+  "profile": {
+    "bots": 4,
+    "sshTargets": 2,
+    "pairedDevices": 1,
+    "features": [
+      { "id": "agent-orchestration", "count": 910, "firstDay": "2026-02-03" },
+      { "id": "browser", "count": 220, "firstDay": "2026-01-20" },
+      { "id": "tasks", "count": 96, "firstDay": "2026-02-11" },
+      { "id": "automations", "count": 31, "firstDay": "2026-04-02" },
+      { "id": "computer-use", "count": 8, "firstDay": "2026-05-19" }
+    ]
+  },
+  "personality": { "id": "pod-leader", "name": "The Pod Leader", "blurb": "Why run one agent when a whole pod can surface at once?" }
+}
