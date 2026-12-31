@@ -112,7 +112,7 @@ test('the card saves as a 1080 by 1920 PNG', { skip }, async () => {
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1920]);
 });
 
-test('the story saves as a page that opens and saves itself again unchanged', { skip }, async () => {
+test('the saved story is the page exactly as it was built', { skip }, async () => {
   const save = async (folder) => {
     await browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
     await tap('.slide.active [data-save-story]');
@@ -120,19 +120,25 @@ test('the story saves as a page that opens and saves itself again unchanged', { 
     await until(() => fs.existsSync(file), 'nothing was downloaded');
     return fs.readFileSync(file, 'utf8');
   };
-  await open(demo);
-  // Get well into the story first, so that a copy of the page as it is now would differ.
+  // Text that a careless rebuild of the page would mangle.
+  const summary = structuredClone(demo);
+  summary.usage.topProjects[0].label = 'caf\u00e9 </script> /*__CARD__*/ $&';
+  await open(summary);
+  // Get well into the story, and add what a browser extension might, before saving.
   await browser.run(goTo, 'card');
+  await browser.run(() => {
+    document.body.dataset.injected = 'yes';
+    document.body.append(document.createElement('aside'));
+  });
   const folder = temp();
   const first = await save(folder);
-  assert.match(first, /^<!doctype html>/i);
-  assert.match(first, /default-src 'none'/);
+  assert.equal(first, buildHtml(summary));
 
   const loaded = new Promise((resolve) => browser.listen(({ method }) => method === 'Page.loadEventFired' && resolve()));
   problems = [];
   await browser.send('Page.navigate', { url: pathToFileURL(path.join(folder, 'orca.wrapped.html')).href });
   await loaded;
-  assert.equal(await browser.run(() => document.querySelectorAll('.slide.active').length), 1);
+  assert.equal(await browser.run(() => document.querySelector('.slide.active').dataset.id), 'cover');
   assert.equal(await browser.run(goTo, 'card'), 'card');
   assert.deepEqual(problems, []);
   assert.equal(await save(temp()), first);
@@ -147,18 +153,27 @@ test('the pod chart bars are wide enough to see on a phone', { skip }, async () 
 });
 
 test('the buttons on the last slide each keep to one line', { skip }, async () => {
-  for (const size of [PHONE, { width: 360, height: 640 }]) {
+  for (const size of [PHONE, { width: 320, height: 568 }]) {
     await open(demo, { size, still: true });
     await browser.run(goTo, 'card');
     await browser.run(() => document.fonts.ready.then(() => true));
-    const lines = await browser.run(() =>
-      [...document.querySelectorAll('.slide.active .actions button')].map((button) => {
-        const text = document.createRange();
-        text.selectNodeContents(button);
-        return text.getClientRects().length;
-      }),
-    );
+    const { lines, outside } = await browser.run(() => {
+      const stage = document.querySelector('#stage').getBoundingClientRect();
+      const buttons = [...document.querySelectorAll('.slide.active .actions button')];
+      return {
+        lines: buttons.map((button) => {
+          const text = document.createRange();
+          text.selectNodeContents(button);
+          return text.getClientRects().length;
+        }),
+        outside: [...buttons, document.querySelector('.slide.active .actions+.small')].filter((element) => {
+          const box = element.getBoundingClientRect();
+          return box.left < stage.left || box.right > stage.right || box.bottom > stage.bottom;
+        }).length,
+      };
+    });
     assert.deepEqual(lines, [1, 1, 1], `at ${size.width} wide`);
+    assert.equal(outside, 0, `off the stage at ${size.width} wide`);
   }
 });
 

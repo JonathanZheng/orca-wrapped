@@ -28,8 +28,8 @@ DEALINGS IN THE SOFTWARE.
 Fonts: Bricolage Grotesque (Copyright 2022 The Bricolage Grotesque Project Authors) and JetBrains Mono
 (Copyright 2020 The JetBrains Mono Project Authors), SIL Open Font License 1.1.
 -->
+<style id="fonts">/*__FONTS__*/</style>
 <style>
-/*__FONTS__*/
 :root{
   --display:"Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
   --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -156,16 +156,11 @@ body{display:grid;place-items:center}
 </main>
 
 <script id="wrapped-data" type="application/json">/*__WRAPPED_DATA__*/null</script>
-<script>
-/*__SLIDES__*/
-</script>
-<script>
-/*__CARD__*/
-</script>
+<script id="wrapped-shell" type="text/plain">/*__SHELL__*/</script>
+<script id="slides-js">/*__SLIDES__*/</script>
+<script id="card-js">/*__CARD__*/</script>
 <script>
 'use strict';
-// The page as it was written, before the player fills it in. This is what "Save story" saves.
-const STORY = `<!doctype html>\n${document.documentElement.outerHTML}\n`;
 const SUMMARY = JSON.parse(document.getElementById('wrapped-data').textContent);
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s) => document.querySelector(s);
@@ -376,6 +371,19 @@ const Music = (() => {
     waitUntil = performance.now() + 2600;
   }
 
+  /**
+   * The page exactly as the build wrote it. It carries its own template, and each inserted part is
+   * the whole text of one element, so nothing the player or an extension adds to the page gets in.
+   */
+  function story() {
+    const text = (id) => document.getElementById(id).textContent;
+    const shell = text('wrapped-shell');
+    const template = new TextDecoder().decode(Uint8Array.from(atob(shell), (c) => c.charCodeAt(0)));
+    const parts = { FONTS: text('fonts'), SHELL: shell, SLIDES: text('slides-js'), CARD: text('card-js'), WRAPPED_DATA: text('wrapped-data') };
+    // Written so that this line does not itself look like one of the slots it fills.
+    return template.replace(/\/\*__([A-Z_]+)__\*\/(?:null)?/g, (slot, name) => parts[name]);
+  }
+
   function download(blob, name) {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -406,7 +414,7 @@ const Music = (() => {
     // Draw again once the bundled fonts are ready.
     Promise.all([500, 800].map((w) => document.fonts.load(`${w} 40px "Bricolage Grotesque"`))).then(paint, () => {});
     page.querySelector('[data-save]').onclick = () => canvas.toBlob((blob) => download(blob, 'orca-wrapped.png'), 'image/png');
-    page.querySelector('[data-save-story]').onclick = () => download(new Blob([STORY], { type: 'text/html' }), 'orca.wrapped.html');
+    page.querySelector('[data-save-story]').onclick = () => download(new Blob([story()], { type: 'text/html' }), 'orca.wrapped.html');
     page.querySelector('[data-replay]').onclick = () => show(1);
   }
 

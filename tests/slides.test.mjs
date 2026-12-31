@@ -96,6 +96,16 @@ test('a long period merges days so the bars stay wide', () => {
   assert.match(html, /Biggest pod in each 13 days/);
 });
 
+test('the dates under the pod chart are the ones it draws', () => {
+  // Work that started on May 1 and ran past midnight.
+  const summary = {
+    ...demo,
+    coverage: { ...demo.coverage, orchestration: { from: '2026-05-01', to: '2026-05-01' } },
+    orchestration: { ...demo.orchestration, dailyPeaks: [{ day: '2026-05-01', peak: 1 }, { day: '2026-05-02', peak: 1 }] },
+  };
+  assert.match(view(slide(summary, 'pod')), /May 1, 2026 to May 2, 2026/);
+});
+
 test('the last slide warns that the story file names projects', () => {
   const html = view(slide(demo, 'card'));
   assert.match(html, /data-save-story/);

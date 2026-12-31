@@ -167,3 +167,16 @@ test("days are the user's own, not UTC's", () => {
   const rows = [run('a', '2026-05-01 23:30:00', '2026-05-01 23:45:00')];
   assert.deepEqual(peaks(rows, 'Asia/Tokyo'), [{ day: '2026-05-02', peak: 1 }]);
 });
+
+test('a date Orca could not have written is left out of the pod, however far off it is', () => {
+  const good = run('good', '2026-05-01 10:00:00', '2026-05-01 11:00:00');
+  const rows = [
+    good,
+    run('ancient', '1800-01-01 00:00:00', '2026-05-01 12:00:00'),
+    run('endless', '2026-05-01 10:00:00', '9999-12-31 00:00:00'),
+    run('later', '2026-05-01 10:00:00', '2026-07-02 00:00:00'),
+  ];
+  const { orchestration: o } = read(db({ dispatches: rows }));
+  assert.deepEqual(o.dailyPeaks, [{ day: '2026-05-01', peak: 1 }]);
+  assert.equal(o.peakOverlap, 1);
+});

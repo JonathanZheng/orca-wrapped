@@ -70,7 +70,14 @@
 
     if (o?.peakOverlap > 0) {
       // Not a near-black slide: the orcas are black and would vanish into it.
-      add('pod', 'lagoon', 'orchestration', { peak: o.peakOverlap, dailyPeaks: o.dailyPeaks }, { dur: 9500, energy: 4, cue: 'impact' });
+      // The footer names the days the chart draws, which work past midnight can carry beyond the other slides'.
+      const [first, last] = [o.dailyPeaks[0], o.dailyPeaks.at(-1)];
+      add('pod', 'lagoon', 'orchestration', { peak: o.peakOverlap, dailyPeaks: o.dailyPeaks }, {
+        dur: 9500,
+        energy: 4,
+        cue: 'impact',
+        ...(first && { range: rangeText({ from: first.day, to: last.day }) }),
+      });
     }
 
     const agents = (usage?.byAgent ?? []).filter((a) => a.tokens > 0 || a.sessions > 0).sort((a, b) => b.tokens - a.tokens);

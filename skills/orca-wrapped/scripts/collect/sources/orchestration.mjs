@@ -20,6 +20,10 @@ function mergeBySession(rows) {
   });
 }
 
+// Before this there was no Orca. It also keeps one corrupt timestamp from making millions of days.
+const EARLIEST = Date.UTC(2020, 0, 1);
+const DAY_MS = 86_400_000;
+
 /** The biggest pod overall, and on each of the user's calendar days from the first to the last. */
 function sweep(intervals, timeZone) {
   // Ends sort before starts at the same moment, so a handover does not count twice.
@@ -57,7 +61,7 @@ function agentOf(startOptions) {
   }
 }
 
-function read(db, timeZone) {
+function read(db, timeZone, now) {
   const rows = db
     .prepare(
       `SELECT id, run_id, assignee_orca_session_id AS session, dispatched_at, completed_at,
@@ -73,7 +77,9 @@ function read(db, timeZone) {
   const [busiest] = [...days].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const hours = Array(24).fill(0);
   for (const t of starts) hours[hourOf(t, timeZone)] += 1;
-  const { peak, dailyPeaks } = sweep(mergeBySession(rows), timeZone);
+  // A day of leeway past now, for a clock that is a little off.
+  const plausible = rows.filter((r) => r.start >= EARLIEST && r.end <= now + DAY_MS);
+  const { peak, dailyPeaks } = sweep(mergeBySession(plausible), timeZone);
 
   const taskTimes = db
     .prepare("SELECT created_at, completed_at FROM tasks WHERE status = 'completed'")
@@ -117,11 +123,11 @@ function read(db, timeZone) {
   };
 }
 
-export function collect(orcaDir, { timeZone }) {
+export function collect(orcaDir, { timeZone, now }) {
   const db = openReadOnly(path.join(orcaDir, 'orchestration.db'));
   if (!db) return null;
   try {
-    const result = read(db, timeZone);
+    const result = read(db, timeZone, now);
     if (!result) return null;
     return {
       sections: { orchestration: result.section },
