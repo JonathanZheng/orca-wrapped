@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { openReadOnly } from '../db.mjs';
-import { cleanModel } from '../sanitize.mjs';
+import { cleanAgent } from '../sanitize.mjs';
 import { dayOf, hourOf, parseUtc } from '../time.mjs';
 
 const MAX_POINTS = 200;
@@ -35,12 +35,17 @@ function sweep(intervals) {
     if (events[i + 1]?.[0] !== time) points.push([Math.round((time - events[0][0]) / 60000), open]);
   }
   if (points.length <= MAX_POINTS) return { peak, timeline: points };
-  // Keep the highest point of each slice, which always includes the overall peak.
-  const size = points.length / MAX_POINTS;
-  const timeline = Array.from({ length: MAX_POINTS }, (_, i) =>
-    points.slice(Math.floor(i * size), Math.floor((i + 1) * size)).reduce((best, p) => (p[1] > best[1] ? p : best)),
-  );
-  return { peak, timeline };
+  // Keep the first and last points, and the highest and lowest of each slice between them,
+  // so both the peak and the idle gaps survive.
+  const inner = points.slice(1, -1);
+  const slices = MAX_POINTS / 2 - 1;
+  const kept = Array.from({ length: slices }, (_, i) => {
+    const slice = inner.slice(Math.floor((i * inner.length) / slices), Math.floor(((i + 1) * inner.length) / slices));
+    const high = slice.reduce((best, p) => (p[1] > best[1] ? p : best));
+    const low = slice.reduce((best, p) => (p[1] < best[1] ? p : best));
+    return high === low ? [high] : [low, high].sort((a, b) => a[0] - b[0]);
+  });
+  return { peak, timeline: [points[0], ...kept.flat(), points.at(-1)] };
 }
 
 function countBy(values) {
@@ -52,7 +57,7 @@ function countBy(values) {
 function agentOf(startOptions) {
   try {
     const { agent } = JSON.parse(startOptions);
-    return typeof agent === 'string' ? cleanModel(agent) : null;
+    return typeof agent === 'string' ? cleanAgent(agent) : null;
   } catch {
     return null;
   }

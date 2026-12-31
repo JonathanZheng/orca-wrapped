@@ -17,11 +17,18 @@ const TYPES = [
     (s) => s.usage?.topModels.length >= 4],
   ['lone-hunter', 'The Lone Hunter', 'One agent, one target, full attention.',
     (s) => s.orchestration && s.orchestration.peakOverlap <= 1],
-  ['cruiser', 'The Cruiser', 'Steady swimming. You use what you need and keep moving.',
-    (s) => s.stats || s.usage || s.orchestration],
+  ['cruiser', 'The Cruiser', 'Steady swimming. You use what you need and keep moving.', () => true],
 ];
 
+/** True once there is any actual use to judge, not just files that exist. */
+const hasActivity = ({ stats, usage, orchestration }) =>
+  Object.values(stats ?? {}).some((n) => n > 0) ||
+  usage?.topModels?.length > 0 ||
+  usage?.byAgent?.some((a) => a.tokens > 0 || a.sessions > 0) ||
+  orchestration?.dispatches > 0;
+
 export function personality(summary) {
+  if (!hasActivity(summary)) return undefined;
   const match = TYPES.find(([, , , fits]) => fits(summary));
   if (!match) return undefined;
   const [id, name, blurb] = match;

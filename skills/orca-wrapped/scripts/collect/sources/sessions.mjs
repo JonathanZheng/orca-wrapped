@@ -74,10 +74,13 @@ function usageSessions(orcaDir) {
       return []; // The usage source reports a missing or broken file.
     }
     const fields = agent === 'claude' ? CLAUDE_TOKENS : ['totalTokens'];
-    return (Array.isArray(list) ? list : []).map((s) => {
-      const tokens = fields.reduce((sum, f) => sum + s[f], 0);
-      if (!Number.isFinite(tokens) || tokens < 0) throw unexpected();
-      return { key: `${agent}:${s.sessionId}`, tokens, at: Date.parse(s.lastTimestamp) };
+    if (!Array.isArray(list)) throw unexpected();
+    return list.map((s) => {
+      const tokens = fields.reduce((sum, f) => sum + s?.[f], 0);
+      const at = Date.parse(s?.lastTimestamp);
+      // A missing field would shrink the totals without anyone noticing.
+      if (!Number.isFinite(tokens) || tokens < 0 || Number.isNaN(at) || typeof s.sessionId !== 'string') throw unexpected();
+      return { key: `${agent}:${s.sessionId}`, tokens, at };
     });
   });
 }
@@ -90,7 +93,10 @@ function orcaSessionIds(records) {
       // Each provider names these differently.
       const provider = (handle?.provider ?? handle?.agent)?.replace('opencode2', 'opencode');
       const id = handle?.sessionId ?? handle?.threadId ?? handle?.nativeId;
-      if (provider && id) ids.set(`${provider}:${id}`, record.sessionId);
+      if (!provider || !id) continue;
+      const key = `${provider}:${id}`;
+      // Two Orca sessions claiming one provider session is ambiguous: count it for neither.
+      ids.set(key, ids.has(key) && ids.get(key) !== record.sessionId ? null : record.sessionId);
     }
   }
   return ids;

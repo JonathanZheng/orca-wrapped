@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanLabel, cleanModel } from '../sanitize.mjs';
+import { isDay } from '../time.mjs';
 
 const AGENTS = {
   // Claude reports cached tokens beside input. The others already include them in the total.
@@ -13,9 +14,10 @@ function read(file, fields) {
   const { sessions, dailyAggregates } = JSON.parse(fs.readFileSync(file, 'utf8'));
   const valid =
     Array.isArray(sessions) &&
+    sessions.every((s) => s && typeof s === 'object') &&
     Array.isArray(dailyAggregates) &&
     dailyAggregates.every(
-      (r) => /^\d{4}-\d{2}-\d{2}$/.test(r.day) && [...fields, 'outputTokens'].every((f) => Number.isInteger(r[f]) && r[f] >= 0),
+      (r) => r && isDay(r.day) && [...fields, 'outputTokens'].every((f) => Number.isInteger(r[f]) && r[f] >= 0),
     );
   if (!valid) throw Object.assign(new Error('unexpected shape'), { code: 'SCHEMA' });
   return { sessions, rows: dailyAggregates };
@@ -42,6 +44,8 @@ export function collect(orcaDir) {
       skipped.push({ source: `usage:${agent}`, reason: error.code ?? error.name });
       continue;
     }
+    // A fresh install writes the file before there is anything in it.
+    if (!usage.sessions.length && !usage.rows.length) continue;
     let tokens = 0;
     for (const row of usage.rows) {
       const total = fields.reduce((sum, f) => sum + row[f], 0);

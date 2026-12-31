@@ -141,3 +141,24 @@ test('nothing private from records, journal or pull requests is kept', () => {
   assert.ok(s.prs && s.journal && s.sessions);
   assert.doesNotMatch(JSON.stringify(s), /CANARY|claude-1|orca-1/);
 });
+
+test('a provider session claimed by two Orca sessions is left out, whatever the order', () => {
+  const handle = { provider: 'codex', threadId: 'codex-1' };
+  for (const extra of ['before', 'after']) {
+    const spec = shareSpec();
+    const rows = spec['agent-session-domain.db'].agent_session_records.rows;
+    rows[extra === 'before' ? 'unshift' : 'push'](record('orca-other', 'auto', handle));
+    assert.deepEqual(read(spec).workerShare, { matchedTokens: 150, workerTokens: 50, totalTokens: 1000 }, extra);
+  }
+});
+
+test('a usage session without a date or id is reported, not silently dropped', () => {
+  for (const field of ['lastTimestamp', 'sessionId']) {
+    const spec = shareSpec();
+    delete spec['orca-codex-usage.json'].sessions[0][field];
+    const s = read(spec);
+    assert.equal(s.workerShare, undefined, field);
+    const own = s.skipped.filter((x) => x.source.startsWith('sessions'));
+    assert.deepEqual(own, [{ source: 'sessions:workerShare', reason: 'SCHEMA' }], field);
+  }
+});

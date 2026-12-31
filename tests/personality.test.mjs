@@ -43,3 +43,7 @@ test('the summary carries the type', () => {
   const spec = { 'orca-stats.json': { aggregates: { totalAgentsSpawned: 1, totalPRsCreated: 25, totalAgentTimeMs: 0, firstEventAt: 1 } } };
   assert.equal(collect(makeOrcaDir(spec), { timeZone: 'UTC', now: Date.UTC(2026, 5, 30) }).personality.id, 'shipper');
 });
+
+test('counters that are all zero give no type', () => {
+  assert.equal(personality({ stats: { agentsSpawned: 0, prsCreated: 0, agentHours: 0 } }), undefined);
+});

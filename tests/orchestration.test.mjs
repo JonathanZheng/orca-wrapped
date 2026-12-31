@@ -104,7 +104,7 @@ test('top agents come from start options, cleaned', () => {
   assert.deepEqual(o.topAgents, [
     { agent: 'codex', dispatches: 2 },
     { agent: 'claude', dispatches: 1 },
-    { agent: 'custom model', dispatches: 1 },
+    { agent: 'custom agent', dispatches: 1 },
   ]);
 });
 
@@ -152,4 +152,15 @@ test('task text and message bodies never reach the summary', () => {
   const s = read(db({ dispatches: team, tasks, messages }));
   assert.ok(s.orchestration);
   assert.doesNotMatch(JSON.stringify(s), /CANARY/);
+});
+
+test('a cut timeline still shows the idle gaps and ends at zero', () => {
+  // 300 one minute jobs, each followed by an idle minute.
+  const rows = [];
+  for (let i = 0; i < 300; i++) rows.push(dispatch(`d${i}`, 'r', `s${i}`, clock(i * 2), clock(i * 2 + 1)));
+  const { orchestration: o } = read(db({ dispatches: rows }));
+  assert.ok(o.timeline.length <= 200);
+  assert.deepEqual(o.timeline[0], [0, 1]);
+  assert.deepEqual(o.timeline.at(-1), [599, 0]);
+  assert.ok(o.timeline.filter(([, n]) => n === 0).length > 50);
 });

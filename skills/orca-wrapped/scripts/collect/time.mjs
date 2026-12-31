@@ -1,3 +1,10 @@
+/** True for a 'YYYY-MM-DD' string naming a day that exists. */
+export function isDay(text) {
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const ms = Date.parse(`${text}T00:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(text);
+}
+
 /** The calendar day, 'YYYY-MM-DD', of a moment in the given time zone. */
 export function dayOf(ms, timeZone) {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
