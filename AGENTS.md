@@ -15,4 +15,5 @@ Each rule comes from a mistake made here. Where a check enforces it, the check i
 - Run a program directly, without a shell, where you can. npm on Windows is a batch file and needs one: pass `npm.cmd` unquoted so that it is found on PATH, quote every argument, and pass resolved folder paths with no trailing backslash (other than a drive root). A quoted `"npm.cmd"` looks for npm in the current folder, and a trailing backslash escapes the closing quote.
 
 ## Pull requests
+- Commit subjects and pull request titles start with a plain prefix, such as `feat:` or `fix:`, with no scope in brackets. Check for commits: `tests/repository.test.mjs`. Titles are checked by eye.
 - Check that a pull request is still open before pushing to its branch. A fix pushed after a merge never reaches `main`.

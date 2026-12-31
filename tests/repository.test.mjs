@@ -19,3 +19,9 @@ test('git ignores nothing under tests or plugins', { skip }, () => {
   assert.equal(result.status, 0, String(result.error ?? result.stderr));
   assert.deepEqual(result.stdout.split('\n').filter((file) => file && !file.endsWith('.DS_Store')), []);
 });
+
+test('commit subjects carry no scope', { skip }, () => {
+  const result = spawnSync('git', ['log', '--format=%s'], { cwd: root, encoding: 'utf8' });
+  assert.equal(result.status, 0, String(result.error ?? result.stderr));
+  assert.deepEqual(result.stdout.split('\n').filter((subject) => /^[a-z]+\(/.test(subject)), []);
+});
