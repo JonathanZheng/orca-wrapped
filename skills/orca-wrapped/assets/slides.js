@@ -214,7 +214,7 @@ ${days >= 1 ? line(`That is ${days.toFixed(1).replace(/\.0$/, '')} days of agent
       ).join('');
       return `${title('Your biggest pod')}
 ${big(peak)}
-<p class="h3 a" style="--d:.45s">overlapping assignments</p>
+<p class="h3 a" style="--d:.45s">${plural(peak, 'overlapping assignment')}</p>
 <div class="school${crowd ? ' crowd' : ''} a" style="--d:.55s">${swimmers}</div>
 ${timelineChart(timeline, peak)}${foot(s)}`;
     },
@@ -261,7 +261,7 @@ ${big(s.props.encores)}
     outcomes: (s) => {
       const p = s.props;
       return `${title('How assignments ended')}<div class="mt3">${bars(
-        [['succeeded', p.succeeded], ['stopped', p.stopped], ['failed', p.failed]].map(([label, value]) => ({ label, value, text: fmt(value) })),
+        [['succeeded', p.succeeded], ['stopped', p.stopped], ['failed', p.failed]].map(([label, value]) => ({ label, value, text: short(value) })),
       )}</div>
 ${line(`${percent(p.succeeded, p.ended)} succeeded. ${fmt(p.escalations)} ${plural(p.escalations, 'time')} an agent escalated to ask for help.`, 0.9)}${foot(s)}`;
     },
@@ -281,7 +281,7 @@ ${line(`Your busiest hour is ${hourText(peak)}.`, 0.8)}${foot(s)}`;
     trust: (s) => `${title('You trust your agents')}
 ${big(0, s.props.share)}
 <p class="h3 a" style="--d:.45s">of sessions ran on auto</p>
-${line(`${fmt(s.props.auto)} of ${fmt(s.props.total)} sessions. ${fmt(s.props.ask)} asked you first.`, 0.7)}${foot(s)}`,
+${line(`${fmt(s.props.auto)} of ${fmt(s.props.total)} ${plural(s.props.total, 'session')}. ${fmt(s.props.ask)} asked you first.`, 0.7)}${foot(s)}`,
 
     crew: (s) => `${title('Your crew')}
 ${big(s.props.bots)}
@@ -298,10 +298,10 @@ ${big(s.props.queued)}
       const text = each >= 10 ? fmt(each) : each.toFixed(1).replace(/\.0$/, '');
       return `${title('Small words, big moves')}
 ${big(0, text)}
-<p class="h3 a" style="--d:.45s">tool calls for each of the messages your agents received</p>
+<p class="h3 a" style="--d:.45s">${text === '1' ? 'tool call' : 'tool calls'} for each of the messages your agents received</p>
 <div class="mt3">${tiles([
-        [short(p.toolCalls), 'tool calls'],
-        [short(p.messagesReceived), 'messages your agents received'],
+        [short(p.toolCalls), plural(p.toolCalls, 'tool call')],
+        [short(p.messagesReceived), `${plural(p.messagesReceived, 'message')} your agents received`],
         [short(p.approvals), plural(p.approvals, 'approval')],
         [short(p.questions), plural(p.questions, 'question')],
       ])}</div>${foot(s)}`;

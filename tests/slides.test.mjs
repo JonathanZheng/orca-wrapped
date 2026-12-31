@@ -115,3 +115,28 @@ test('each project name is cut short on its own, so a long one stays on the slid
   const html = view(slide({ ...demo, usage: { ...demo.usage, topProjects } }, 'headliners'));
   assert.equal(html.match(/<b class="place">[WMN]{40}<\/b>/g)?.length, 3);
 });
+
+// The demo with every number swapped, so each slide is seen with its smallest value and with none.
+const numbers = (value, n) => {
+  if (typeof value === 'number') return n;
+  if (Array.isArray(value)) return value.map((v) => numbers(v, n));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, numbers(v, n)]));
+  return value;
+};
+const textOf = (html) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+
+test('every slide shows with its smallest value, worded for one of a thing', () => {
+  const ones = { ...numbers(demo, 1), generatedAt: demo.generatedAt, coverage: demo.coverage };
+  assert.deepEqual(ids(ones), ALL_IDS);
+  const text = textOf(page(ones));
+  assert.doesNotMatch(text, /NaN|undefined|Infinity/);
+  const plural =
+    /(^| )1 (overlapping assignments|assignments|sessions|times|messages|tool calls|approvals|questions|pull requests|commits|runs|minutes|bots|SSH targets|paired devices)\b/g;
+  assert.deepEqual(text.match(plural), null);
+});
+
+test('every slide with a number goes when its numbers are all zero', () => {
+  const zeros = { ...numbers(demo, 0), coverage: demo.coverage, personality: undefined };
+  zeros.profile.features = [];
+  assert.deepEqual(ids(zeros), ['cover', 'card']);
+});
