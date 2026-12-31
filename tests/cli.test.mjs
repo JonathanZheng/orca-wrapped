@@ -98,3 +98,50 @@ test('the plugin files name the plugin and the skill alike', () => {
   assert.match(skill, /scripts\/wrapped\.mjs/);
   assert.doesNotMatch(skill, /CLAUDE_PLUGIN_ROOT/);
 });
+
+test('an output name linked to another file is replaced, not written through', () => {
+  const out = temp();
+  fs.writeFileSync(path.join(out, 'summary.json'), 'mine');
+  // A hard link, because Windows needs extra rights to make a symbolic one.
+  fs.linkSync(path.join(out, 'summary.json'), path.join(out, 'demo-summary.json'));
+  const result = run(['--demo', '--out', out, '--no-open']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(fs.readFileSync(path.join(out, 'summary.json'), 'utf8'), 'mine');
+});
+
+test('a blocked output writes neither file', () => {
+  for (const blocked of ['demo.wrapped.html', 'demo-summary.json']) {
+    const out = temp();
+    fs.mkdirSync(path.join(out, blocked));
+    const result = run(['--demo', '--out', out, '--no-open']);
+    assert.equal(result.status, 1, blocked);
+    assert.equal(result.stdout, '');
+    assert.deepEqual(fs.readdirSync(out), [blocked]);
+  }
+});
+
+test('the files can be read only by their owner', { skip: process.platform === 'win32' }, () => {
+  const out = temp();
+  assert.equal(run(['--demo', '--out', out, '--no-open']).status, 0);
+  for (const file of ['demo.wrapped.html', 'demo-summary.json']) {
+    assert.equal(fs.statSync(path.join(out, file)).mode & 0o777, 0o600, file);
+  }
+});
+
+test('says how to open the story when the browser does not', { skip: process.platform === 'win32' }, () => {
+  const bin = temp();
+  for (const name of ['open', 'xdg-open']) fs.writeFileSync(path.join(bin, name), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const out = temp();
+  const home = temp();
+  const env = { ...process.env, HOME: home, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+  const result = spawnSync(process.execPath, [cli, '--demo', '--out', out], { env, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /did not open.*browser/i);
+  assert.equal(result.stdout, `${path.join(out, 'demo.wrapped.html')}\n`);
+});
+
+test('the stated Node versions match the ones accepted', () => {
+  for (const file of ['README.md', 'skills/orca-wrapped/SKILL.md']) {
+    assert.match(fs.readFileSync(new URL(file, root), 'utf8'), /22\.13 or later \(on Node 23, 23\.4 or later\)/, file);
+  }
+});

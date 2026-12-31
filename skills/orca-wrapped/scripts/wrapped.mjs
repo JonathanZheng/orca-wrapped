@@ -25,8 +25,29 @@ function open(file) {
     win32: ['rundll32', ['url.dll,FileProtocolHandler', file]],
   }[process.platform] ?? ['xdg-open', [file]];
   const child = spawn(command, args, { detached: true, stdio: 'ignore' });
-  child.on('error', () => console.error('Could not open it for you. Open the file in a browser.'));
+  child.on('error', () => {});
   child.unref();
+  // A launcher can start and still fail, and waiting to find out would hold up the command.
+  console.error('If it did not open, open that file in a browser.');
+}
+
+// Each file is written to a new private one first and then moved into place. That replaces a link
+// rather than writing through it, and leaves no half written story behind.
+function publish(files) {
+  for (const [file] of files) {
+    if (fs.statSync(file, { throwIfNoEntry: false })?.isDirectory()) throw Object.assign(new Error(file), { code: 'EISDIR' });
+  }
+  const staged = [];
+  try {
+    for (const [file, text] of files) {
+      const temporary = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(temporary, text, { flag: 'wx', mode: 0o600 });
+      staged.push([temporary, file]);
+    }
+    for (const [temporary, file] of staged) fs.renameSync(temporary, file);
+  } finally {
+    for (const [temporary] of staged) fs.rmSync(temporary, { force: true });
+  }
 }
 
 async function readOrca(override) {
@@ -41,7 +62,7 @@ async function readOrca(override) {
 
 async function main(argv) {
   if (!isSupported(process.versions.node)) {
-    console.error(`Orca Wrapped needs Node 22.13 or later. This is Node ${process.versions.node}.`);
+    console.error(`Orca Wrapped needs Node 22.13 or later (on Node 23, 23.4 or later). This is Node ${process.versions.node}.`);
     return 1;
   }
   let options;
@@ -70,8 +91,10 @@ async function main(argv) {
   // The demo has its own names so that it cannot overwrite your real story.
   const [data, story] = options.demo ? ['demo-summary.json', 'demo.wrapped.html'] : ['summary.json', 'orca.wrapped.html'];
   const { buildHtml } = await import('./build.mjs');
-  fs.writeFileSync(path.join(out, data), `${JSON.stringify(summary, null, 2)}\n`);
-  fs.writeFileSync(path.join(out, story), buildHtml(summary));
+  publish([
+    [path.join(out, story), buildHtml(summary)],
+    [path.join(out, data), `${JSON.stringify(summary, null, 2)}\n`],
+  ]);
   console.log(path.join(out, story));
   if (!options['no-open']) open(path.join(out, story));
   return 0;

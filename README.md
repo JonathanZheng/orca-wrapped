@@ -20,11 +20,13 @@ A slide only appears when Orca has the data for it.
 
 It only reads Orca's files. Nothing is uploaded, and the story page works offline.
 
+If an agent runs it for you, the agent sees what the command prints: the path of the story, which usually includes your account name, and the names of any data it could not read. That output goes to the agent's model provider like anything else the agent reads. Your numbers and project names are not in it.
+
 It writes `orca.wrapped.html` and `summary.json` to `~/orca-wrapped-report`. Both can hold the folder names of your projects, so look before you send either one to someone. The share card never shows project names.
 
 ## Install
 
-You need [Node](https://nodejs.org) 22.13 or later.
+You need [Node](https://nodejs.org) 22.13 or later (on Node 23, 23.4 or later).
 
 **Claude Code**, as a plugin:
 

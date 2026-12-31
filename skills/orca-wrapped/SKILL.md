@@ -15,7 +15,7 @@ Run this, with `<this skill folder>` replaced by the folder that holds this file
 node "<this skill folder>/scripts/wrapped.mjs"
 ```
 
-It prints the path of the story and opens it. It needs Node 22.13 or later.
+It prints the path of the story and opens it. It needs Node 22.13 or later (on Node 23, 23.4 or later).
 
 | Option | Use it when |
 | --- | --- |
@@ -24,11 +24,19 @@ It prints the path of the story and opens it. It needs Node 22.13 or later.
 | `--out <folder>` | The person wants the files somewhere other than `~/orca-wrapped-report`. |
 | `--no-open` | There is no browser here, such as over SSH. |
 
-Exit code 2 means it found no Orca data. Lines starting `skipped` name data it could not read. The story is still built without it, so pass those lines on.
+Lines starting `skipped` name data it could not read. Pass them on.
 
 ## Then
 
-Give the person the path, and one or two lines to make them want to open it, such as "your Orca type is waiting at the end". Do not say any of their numbers: the story reveals them one at a time, and the first is a guessing game.
+Go by the exit code.
+
+| Exit code | What to tell the person |
+| --- | --- |
+| 0 | The path, and one line inviting them to open it |
+| 1 | It failed, with the line it printed |
+| 2 | It found no Orca data it could use. No story was written |
+
+Do not say any of their numbers: the story reveals them one at a time, and the first is a guessing game. Do not promise a particular slide either: which ones appear depends on their data.
 
 ## Do not read the data yourself
 
