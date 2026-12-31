@@ -83,13 +83,22 @@ export async function launch() {
       return result.value;
     },
     async close() {
-      const gone = new Promise((resolve) => child.once('exit', resolve));
-      socket.close();
-      child.kill();
+      // 'close' comes once Chrome and every helper it started have let go of the pipe.
+      const gone = new Promise((resolve) => child.once('close', resolve));
+      // Asked to quit, Chrome takes its helpers with it. Killed, it can leave them writing to the profile.
+      send('Browser.close').catch(() => {});
+      const forced = setTimeout(() => {
+        child.kill('SIGKILL');
+        child.stderr.destroy();
+      }, 10_000);
       await gone;
-      // Chrome's helper processes can hold this pipe open and keep the tests from ending.
-      child.stderr.destroy();
-      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+      clearTimeout(forced);
+      socket.close();
+      try {
+        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+      } catch {
+        // Something left in the temporary folder is not a failed test.
+      }
     },
   };
 }
