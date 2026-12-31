@@ -13,7 +13,9 @@ const windows = process.platform === 'win32';
 /** npm and what it installs are batch files on Windows, which only a shell can start. */
 function run(command, args, options) {
   const quote = (text) => (windows ? `"${text}"` : text);
-  return spawnSync(quote(command), args.map(quote), { encoding: 'utf8', shell: windows, ...options });
+  // A quoted name that is looked up on PATH makes a batch file look for its own files in the current folder.
+  const name = path.isAbsolute(command) ? quote(command) : command;
+  return spawnSync(name, args.map(quote), { encoding: 'utf8', shell: windows, ...options });
 }
 
 test('installs as a command that builds the demo', () => {
