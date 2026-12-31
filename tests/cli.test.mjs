@@ -87,7 +87,8 @@ test('knows which Node versions can run it', () => {
 test('the plugin files name the plugin and the skill alike', () => {
   const plugin = readJson('.claude-plugin/plugin.json');
   assert.equal(plugin.name, 'orca-wrapped');
-  assert.equal(plugin.version, '0.1.0');
+  // Plugin users only get an update when this changes, so a release raises it.
+  assert.match(plugin.version, /^\d+\.\d+\.\d+$/);
   assert.equal(plugin.author.name, 'JonathanZheng');
   const market = readJson('.claude-plugin/marketplace.json');
   assert.equal(market.name, 'orca-wrapped');
