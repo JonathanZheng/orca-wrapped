@@ -44,7 +44,16 @@ You need [Node](https://nodejs.org) 22.13 or later (on Node 23, 23.4 or later).
 npx skills add JonathanZheng/orca-wrapped --skill orca-wrapped -g -a claude-code -a codex -a gemini-cli -a opencode
 ```
 
-Name only the agents you use. Then ask your agent for your "orca wrapped".
+Name only the agents you use.
+
+Installing is a one-time step. After it, every run reads your latest data, builds a new story and opens it:
+
+| Where | What to type |
+| --- | --- |
+| Claude Code, installed as a skill | `/orca-wrapped` |
+| Claude Code, installed as a plugin | `/orca-wrapped:orca-wrapped` |
+| Codex | `$orca-wrapped` |
+| Gemini CLI or OpenCode | ask for your "orca wrapped" |
 
 ### Install the command
 
