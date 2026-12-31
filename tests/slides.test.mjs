@@ -103,3 +103,15 @@ test('orca counters and chat pull requests are shown apart, not added', () => {
   assert.match(html, />44</);
   assert.doesNotMatch(html, />101</);
 });
+
+test('the fallback date is the day in the report time zone, not in UTC', () => {
+  const cover = (generatedAt, timeZone) => slide({ ...empty, generatedAt, timeZone }, 'cover').props.period;
+  assert.equal(cover('2026-06-30T20:00:00.000Z', 'Asia/Singapore'), 'As of Jul 1, 2026');
+  assert.equal(cover('2026-07-01T03:00:00.000Z', 'America/Los_Angeles'), 'As of Jun 30, 2026');
+});
+
+test('each project name is cut short on its own, so a long one stays on the slide', () => {
+  const topProjects = ['W', 'M', 'N'].map((letter) => ({ label: letter.repeat(40), tokens: 10 }));
+  const html = view(slide({ ...demo, usage: { ...demo.usage, topProjects } }, 'headliners'));
+  assert.equal(html.match(/<b class="place">[WMN]{40}<\/b>/g)?.length, 3);
+});
