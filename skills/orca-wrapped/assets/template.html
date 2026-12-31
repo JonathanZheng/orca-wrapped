@@ -161,6 +161,11 @@ body{display:grid;place-items:center}
 <script id="card-js">/*__CARD__*/</script>
 <script>
 'use strict';
+// The page's template and each part that was put into it, as they were before the player started.
+const PARTS = Object.fromEntries(
+  Object.entries({ FONTS: 'fonts', SHELL: 'wrapped-shell', SLIDES: 'slides-js', CARD: 'card-js', WRAPPED_DATA: 'wrapped-data' })
+    .map(([name, id]) => [name, document.getElementById(id).textContent]),
+);
 const SUMMARY = JSON.parse(document.getElementById('wrapped-data').textContent);
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s) => document.querySelector(s);
@@ -372,16 +377,13 @@ const Music = (() => {
   }
 
   /**
-   * The page exactly as the build wrote it. It carries its own template, and each inserted part is
-   * the whole text of one element, so nothing the player or an extension adds to the page gets in.
+   * The page as the build wrote it: its own template, filled with the parts taken at the start. What
+   * the player, or anything else, changes on the page after that does not get in.
    */
   function story() {
-    const text = (id) => document.getElementById(id).textContent;
-    const shell = text('wrapped-shell');
-    const template = new TextDecoder().decode(Uint8Array.from(atob(shell), (c) => c.charCodeAt(0)));
-    const parts = { FONTS: text('fonts'), SHELL: shell, SLIDES: text('slides-js'), CARD: text('card-js'), WRAPPED_DATA: text('wrapped-data') };
+    const template = new TextDecoder().decode(Uint8Array.from(atob(PARTS.SHELL), (c) => c.charCodeAt(0)));
     // Written so that this line does not itself look like one of the slots it fills.
-    return template.replace(/\/\*__([A-Z_]+)__\*\/(?:null)?/g, (slot, name) => parts[name]);
+    return template.replace(/\/\*__([A-Z_]+)__\*\/(?:null)?/g, (slot, name) => PARTS[name]);
   }
 
   function download(blob, name) {

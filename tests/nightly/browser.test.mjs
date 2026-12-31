@@ -129,6 +129,7 @@ test('the saved story is the page exactly as it was built', { skip }, async () =
   await browser.run(() => {
     document.body.dataset.injected = 'yes';
     document.body.append(document.createElement('aside'));
+    for (const id of ['fonts', 'wrapped-data']) document.getElementById(id).append(' ');
   });
   const folder = temp();
   const first = await save(folder);
