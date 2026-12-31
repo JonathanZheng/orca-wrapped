@@ -23,7 +23,7 @@ A slide only appears when Orca has the data for it.
 
 It only reads Orca's files. Nothing is uploaded, the author collects nothing, and the story page works offline.
 
-If an agent runs it for you, the agent sees what the command prints: the path of the story and the names of any data it could not read. The path includes the folder the story was written to, so it usually holds your account name, and any name in a folder you pick with `--out`. That output goes to the agent's model provider like anything else the agent reads. The command does not print your numbers or project labels from Orca.
+If an agent runs it for you, the agent sees what the command prints: the path of the story, the names of any data it could not read and, for one year, what was left out. The path includes the folder the story was written to, so it usually holds your account name, and any name in a folder you pick with `--out`. That output goes to the agent's model provider like anything else the agent reads. The command does not print your numbers or project labels from Orca.
 
 It writes `orca.wrapped.html` and `summary.json` to `~/orca-wrapped-report`. Both can hold the folder names of your projects, so look before you send either one to someone. The last slide saves the share card as an image, which never shows project names, or the whole story as one HTML file, which does. The demo writes `demo.wrapped.html` and `demo-summary.json`, so it never replaces your own story. The files stay on your computer until you delete them.
 
@@ -55,6 +55,8 @@ Installing is a one-time step. After it, every run reads your latest data, build
 | Codex | `$orca-wrapped` |
 | Gemini CLI or OpenCode | ask for your "orca wrapped" |
 
+For the story of one year, name it: `/orca-wrapped 2026`, or ask for your "orca wrapped 2026".
+
 ### Install the command
 
 This gives you an `orca-wrapped` command. The plugin in the Claude plugin directory holds instructions only and runs it, so install it if you added the plugin from there:
@@ -75,10 +77,21 @@ node skills/orca-wrapped/scripts/wrapped.mjs
 
 | Option | What it does |
 | --- | --- |
+| `--year <YYYY>` | Builds the story of one year, such as 2026 |
 | `--demo` | Shows an example made from invented numbers |
 | `--orca-dir <folder>` | Reads Orca's data from this folder |
 | `--out <folder>` | Writes the files here instead |
 | `--no-open` | Does not open the browser |
+
+### One year
+
+`--year` cuts the year in your computer's time zone and writes `orca.wrapped.<year>.html` and `summary.<year>.json`, so years do not replace each other. Without it, the story covers everything Orca has recorded.
+
+Orca dates each assignment, chat, message and day of token use, so those are filtered. Some numbers it keeps only as totals since you started, or as they stand now. The story leaves those out unless all of them belong to the year, and the command says what it left out:
+
+- agents spawned, agent time and pull request totals
+- features, bots, SSH targets and devices
+- messages that waited in line
 
 ## Where it works
 

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { openReadOnly } from '../db.mjs';
 import { cleanAgent } from '../sanitize.mjs';
-import { dayOf, hourOf, nextDay, parseUtc } from '../time.mjs';
+import { dayOf, hourOf, inYear, nextDay, parseUtc } from '../time.mjs';
 
 /** Joins one session's overlapping stretches so it only counts once at any moment. */
 function mergeBySession(rows) {
@@ -46,6 +46,14 @@ function sweep(intervals, timeZone) {
   return { peak, dailyPeaks };
 }
 
+/** The days of one year, without the quiet ones at either end. */
+function yearOf(days, year) {
+  const own = days.filter((d) => d.day.startsWith(`${year}-`));
+  const first = own.findIndex((d) => d.peak > 0);
+  const dailyPeaks = first < 0 ? [] : own.slice(first, own.findLastIndex((d) => d.peak > 0) + 1);
+  return { peak: dailyPeaks.reduce((top, d) => Math.max(top, d.peak), 0), dailyPeaks };
+}
+
 function countBy(values) {
   const counts = new Map();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
@@ -61,41 +69,53 @@ function agentOf(startOptions) {
   }
 }
 
-function read(db, timeZone, now) {
-  const rows = db
+function read(db, timeZone, now, year) {
+  const all = db
     .prepare(
       `SELECT id, run_id, assignee_orca_session_id AS session, dispatched_at, completed_at,
               follow_up_of_dispatch_id AS prior FROM dispatch_contexts`,
     )
     .all()
     .map((r) => ({ ...r, start: parseUtc(r.dispatched_at), end: parseUtc(r.completed_at) }));
+  const inside = inYear(year, timeZone);
+  const rows = year ? all.filter((r) => inside(r.start)) : all;
   if (!rows.length) return null;
 
-  const byId = new Map(rows.map((r) => [r.id, r]));
+  const byId = new Map(all.map((r) => [r.id, r]));
+  const ids = new Set(rows.map((r) => r.id));
+  // Rows that hang off an assignment, or carry their own date, follow the year too.
+  const ofYear = (list) => (year ? list.filter((x) => ids.has(x.dispatch_id)) : list);
+  const madeInYear = (list) => (year ? list.filter((x) => inside(parseUtc(x.created_at))) : list);
   const starts = rows.map((r) => r.start).filter((t) => t !== null);
   const days = countBy(starts.map((t) => dayOf(t, timeZone)));
   const [busiest] = [...days].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const hours = Array(24).fill(0);
   for (const t of starts) hours[hourOf(t, timeZone)] += 1;
   // A day of leeway past now, for a clock that is a little off.
-  const plausible = rows.filter((r) => r.start >= EARLIEST && r.end <= now + DAY_MS);
-  const { peak, dailyPeaks } = sweep(mergeBySession(plausible), timeZone);
+  const plausible = all.filter((r) => r.start >= EARLIEST && r.end <= now + DAY_MS);
+  // Swept over everything, so that work carried over from December still counts in January.
+  const swept = sweep(mergeBySession(plausible), timeZone);
+  const { peak, dailyPeaks } = year ? yearOf(swept.dailyPeaks, year) : swept;
 
-  const taskTimes = db
-    .prepare("SELECT created_at, completed_at FROM tasks WHERE status = 'completed'")
-    .all()
+  const dated = year ? ', created_at' : '';
+  const tasks = madeInYear(db.prepare('SELECT status, created_at, completed_at FROM tasks').all());
+  const taskTimes = tasks
+    .filter((t) => t.status === 'completed')
     .map((t) => (parseUtc(t.completed_at) ?? 0) - (parseUtc(t.created_at) ?? Infinity));
-  const states = countBy(db.prepare('SELECT state FROM worker_dock_facts').all().map((r) => r.state));
-  const types = countBy(db.prepare('SELECT type FROM messages').all().map((r) => r.type));
+  const facts = year ? ', dispatch_id' : '';
+  const states = countBy(ofYear(db.prepare(`SELECT state${facts} FROM worker_dock_facts`).all()).map((r) => r.state));
+  const types = countBy(madeInYear(db.prepare(`SELECT type${dated} FROM messages`).all()).map((r) => r.type));
   const agents = countBy(
-    db.prepare('SELECT start_options FROM worker_dispatches').all().map((r) => agentOf(r.start_options)).filter(Boolean),
+    ofYear(db.prepare(`SELECT start_options${facts} FROM worker_dispatches`).all())
+      .map((r) => agentOf(r.start_options))
+      .filter(Boolean),
   );
 
   const sortedDays = [...days.keys()].sort();
   return {
     section: {
       runs: new Set(rows.map((r) => r.run_id)).size,
-      tasks: db.prepare('SELECT count(*) AS n FROM tasks').get().n,
+      tasks: tasks.length,
       dispatches: rows.length,
       biggestRun: Math.max(...countBy(rows.map((r) => r.run_id)).values()),
       peakOverlap: peak,
@@ -123,11 +143,11 @@ function read(db, timeZone, now) {
   };
 }
 
-export function collect(orcaDir, { timeZone, now }) {
+export function collect(orcaDir, { timeZone, now, year }) {
   const db = openReadOnly(path.join(orcaDir, 'orchestration.db'));
   if (!db) return null;
   try {
-    const result = read(db, timeZone, now);
+    const result = read(db, timeZone, now, year);
     if (!result) return null;
     return {
       sections: { orchestration: result.section },

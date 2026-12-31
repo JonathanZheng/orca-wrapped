@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanLabel, cleanModel } from '../sanitize.mjs';
-import { isDay } from '../time.mjs';
+import { inYear, isDay } from '../time.mjs';
 
 const AGENTS = {
   // Claude reports cached tokens beside input. The others already include them in the total.
@@ -26,7 +26,8 @@ function read(file, fields) {
 const add = (map, key, n) => map.set(key, (map.get(key) ?? 0) + n);
 const top = (map, n) => [...map].sort((a, b) => b[1] - a[1]).slice(0, n);
 
-export function collect(orcaDir) {
+export function collect(orcaDir, { timeZone, year } = {}) {
+  const inside = inYear(year, timeZone);
   const byAgent = [];
   const skipped = [];
   const models = new Map();
@@ -43,6 +44,13 @@ export function collect(orcaDir) {
     } catch (error) {
       skipped.push({ source: `usage:${agent}`, reason: error.code ?? error.name });
       continue;
+    }
+    if (year) {
+      usage = {
+        rows: usage.rows.filter((r) => r.day.startsWith(`${year}-`)),
+        // A session that ran across two years counts in the one where it was last used.
+        sessions: usage.sessions.filter((s) => inside(Date.parse(s.lastTimestamp))),
+      };
     }
     // A fresh install writes the file before there is anything in it.
     if (!usage.sessions.length && !usage.rows.length) continue;

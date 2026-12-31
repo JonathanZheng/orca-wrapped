@@ -8,7 +8,15 @@ import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { isSupported } from './node-version.mjs';
 
-const USAGE = 'Usage: node wrapped.mjs [--orca-dir <folder>] [--out <folder>] [--no-open] [--demo]';
+const USAGE = 'Usage: node wrapped.mjs [--year <YYYY>] [--orca-dir <folder>] [--out <folder>] [--no-open] [--demo]';
+// Orca did not exist before this.
+const FIRST_YEAR = 2020;
+const LEFT_OUT = {
+  stats: 'agents spawned, agent time and pull request totals',
+  profile: 'features, bots, SSH targets and devices',
+  features: 'features first used in another year',
+  queue: 'messages that waited in line',
+};
 const SECTIONS = ['stats', 'usage', 'orchestration', 'sessions', 'journal', 'prs', 'profile'];
 
 // Node 22 warns that node:sqlite is experimental. It is noise to the person running this.
@@ -56,14 +64,14 @@ function publish(files) {
   }
 }
 
-async function readOrca(override) {
+async function readOrca(override, year) {
   // Loaded here, after the version check: older Node has no node:sqlite to import.
   hideSqliteWarning();
   const { collect } = await import('./collect/index.mjs');
   const { resolveOrcaDir } = await import('./collect/paths.mjs');
   const dir = resolveOrcaDir({ env: process.env, platform: process.platform, home: os.homedir(), override });
   if (!dir) return null;
-  return collect(dir, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: Date.now() });
+  return collect(dir, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: Date.now(), year });
 }
 
 async function main(argv) {
@@ -75,19 +83,42 @@ async function main(argv) {
   try {
     ({ values: options } = parseArgs({
       args: argv,
-      options: { 'orca-dir': { type: 'string' }, out: { type: 'string' }, 'no-open': { type: 'boolean' }, demo: { type: 'boolean' } },
+      options: {
+        'orca-dir': { type: 'string' },
+        out: { type: 'string' },
+        year: { type: 'string' },
+        'no-open': { type: 'boolean' },
+        demo: { type: 'boolean' },
+      },
     }));
   } catch {
     console.error(USAGE);
     return 1;
   }
 
+  const year = options.year === undefined ? undefined : Number(options.year);
+  if (year !== undefined) {
+    const latest = new Date().getFullYear();
+    if (!/^\d{4}$/.test(options.year) || year < FIRST_YEAR || year > latest) {
+      console.error(`--year takes a year from ${FIRST_YEAR} to ${latest}.`);
+      return 1;
+    }
+    if (options.demo) {
+      console.error('--year does not work with --demo, whose numbers are made up.');
+      return 1;
+    }
+  }
+
   const summary = options.demo
     ? JSON.parse(fs.readFileSync(new URL('../assets/demo.json', import.meta.url), 'utf8'))
-    : await readOrca(options['orca-dir']);
+    : await readOrca(options['orca-dir'], year);
   for (const { source, reason } of summary?.skipped ?? []) console.error(`skipped ${source} (${reason})`);
   if (!summary || !SECTIONS.some((section) => summary[section])) {
-    console.error('Found no Orca data. If Orca keeps it somewhere else, pass --orca-dir <folder>.');
+    console.error(
+      year
+        ? `Found no Orca data for ${year}.`
+        : 'Found no Orca data. If Orca keeps it somewhere else, pass --orca-dir <folder>.',
+    );
     return 2;
   }
 
@@ -95,13 +126,20 @@ async function main(argv) {
   const out = path.resolve(options.out ?? path.join(os.homedir(), 'orca-wrapped-report'));
   fs.mkdirSync(out, { recursive: true });
   // The demo has its own names so that it cannot overwrite your real story.
-  const [data, story] = options.demo ? ['demo-summary.json', 'demo.wrapped.html'] : ['summary.json', 'orca.wrapped.html'];
+  // A year has its own names too, so that one year does not replace another.
+  const suffix = year ? `.${year}` : '';
+  const [data, story] = options.demo
+    ? ['demo-summary.json', 'demo.wrapped.html']
+    : [`summary${suffix}.json`, `orca.wrapped${suffix}.html`];
   const { buildHtml } = await import('./build.mjs');
   publish([
     [path.join(out, story), buildHtml(summary)],
     [path.join(out, data), `${JSON.stringify(summary, null, 2)}\n`],
   ]);
   console.log(path.join(out, story));
+  if (summary.leftOut) {
+    console.error(`left out of ${year}, as Orca does not date them: ${summary.leftOut.map((key) => LEFT_OUT[key]).join('; ')}`);
+  }
   if (!options['no-open']) open(path.join(out, story));
   return 0;
 }

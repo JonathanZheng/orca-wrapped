@@ -25,3 +25,13 @@ test('commit subjects carry no scope', { skip }, () => {
   assert.equal(result.status, 0, String(result.error ?? result.stderr));
   assert.deepEqual(result.stdout.split('\n').filter((subject) => /^[a-z]+\(/.test(subject)), []);
 });
+
+test('the README and both skills list every option the command takes', () => {
+  const usage = /const USAGE = '([^']+)'/.exec(fs.readFileSync(new URL('../skills/orca-wrapped/scripts/wrapped.mjs', import.meta.url), 'utf8'))[1];
+  const options = usage.match(/--[a-z-]+/g);
+  assert.ok(options.includes('--year'));
+  for (const file of ['README.md', 'skills/orca-wrapped/SKILL.md', 'plugins/orca-wrapped/skills/orca-wrapped/SKILL.md']) {
+    const text = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.deepEqual(options.filter((option) => !text.includes(`| \`${option}`)), [], file);
+  }
+});

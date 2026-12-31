@@ -53,7 +53,7 @@
     const add = (id, theme, section, props, extra) =>
       slides.push({ id, theme, dur: 7500, energy: 2, ...(section && { range: rangeOf(summary, section) }), props, ...extra });
 
-    add('cover', 'abyss', null, { period: period(summary) }, { dur: 0, energy: 0 });
+    add('cover', 'abyss', null, { period: period(summary), year: summary.year }, { dur: 0, energy: 0 });
 
     const spawned = stats?.agentsSpawned ?? 0;
     if (spawned > 0) {
@@ -197,7 +197,7 @@
   const VIEWS = {
     cover: ({ props }) => `${orca('breach')}
 <div class="wave"></div>
-<h1 class="h1 a" style="--d:.15s">Your Orca<br>Wrapped</h1>
+<h1 class="h1${props.year ? ' long' : ''} a" style="--d:.15s">${props.year ? `Your ${esc(props.year)}<br>Orca Wrapped` : 'Your Orca<br>Wrapped'}</h1>
 <p class="body a mt2" style="--d:.35s">${props.period}</p>
 <div class="spacer"></div>
 <div class="a" style="--d:.6s"><button class="start" data-start>Start</button></div>

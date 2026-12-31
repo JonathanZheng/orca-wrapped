@@ -19,12 +19,13 @@ It prints the path of the story and opens it. It needs Node 22.13 or later (on N
 
 | Option | Use it when |
 | --- | --- |
+| `--year <YYYY>` | The person asks for one year, such as "orca wrapped 2026" or `/orca-wrapped 2025`. |
 | `--demo` | The person wants to see an example. All its numbers are made up. |
 | `--orca-dir <folder>` | It found no data and the person knows where Orca keeps it. |
 | `--out <folder>` | The person wants the files somewhere other than `~/orca-wrapped-report`. |
 | `--no-open` | There is no browser here, such as over SSH. |
 
-Lines starting `skipped` name data it could not read. Pass them on.
+Lines starting `skipped` name data it could not read. Pass them on. So should a line starting `left out`: it names what Orca does not date, which a one year story cannot include.
 
 ## Then
 
@@ -40,4 +41,4 @@ Do not say any of their numbers: the story reveals them one at a time, and the f
 
 ## Do not read the data yourself
 
-Do not open Orca's data folder, `summary.json` or the story page. They hold private details, such as project names, and reading them would send those details to your model provider. The command's output is all you need.
+Do not open Orca's data folder, `summary.json` or the story page, or their one year versions. They hold private details, such as project names, and reading them would send those details to your model provider. The command's output is all you need.

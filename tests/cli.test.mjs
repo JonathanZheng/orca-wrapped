@@ -181,3 +181,40 @@ test('the plugin has an icon the directory accepts', () => {
   assert.ok(width >= 512 && width <= 2048, `${width} pixels`);
   assert.ok(icon.length < 2_000_000, `${icon.length} bytes`);
 });
+
+const thisYear = new Date().getFullYear();
+const totalsFrom = (day) =>
+  makeOrcaDir({
+    'orca-stats.json': { aggregates: { totalAgentsSpawned: 12, totalPRsCreated: 3, totalAgentTimeMs: 7_200_000, firstEventAt: day } },
+    'orca-claude-usage.json': {
+      sessions: [],
+      dailyAggregates: [{ day: `${thisYear}-01-01`, model: 'claude-opus-4', inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 }],
+    },
+  });
+
+test('a year gets its own files and says what it left out', () => {
+  const out = temp();
+  const result = run(['--orca-dir', totalsFrom(Date.UTC(2021, 0, 2)), '--out', out, '--no-open', '--year', String(thisYear)]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), path.join(out, `orca.wrapped.${thisYear}.html`));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(out, `summary.${thisYear}.json`), 'utf8')).year, thisYear);
+  assert.match(result.stderr, /left out .*agents spawned/);
+  assert.deepEqual(fs.readdirSync(out).sort(), [`orca.wrapped.${thisYear}.html`, `summary.${thisYear}.json`]);
+});
+
+test('a year with no data says which year and exits 2', () => {
+  const result = run(['--orca-dir', totalsFrom(Date.UTC(2021, 0, 2)), '--out', temp(), '--no-open', '--year', '2022']);
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /no Orca data for 2022/);
+});
+
+test('refuses a year that is not one, and a year for the demo', () => {
+  for (const args of [['--year', 'last'], ['--year', '1999'], ['--year', String(thisYear + 1)], ['--year', String(thisYear), '--demo']]) {
+    const out = temp();
+    const result = run([...args, '--out', out, '--no-open']);
+    assert.equal(result.status, 1, args.join(' '));
+    assert.match(result.stderr, /--year/);
+    assert.deepEqual(fs.readdirSync(out), []);
+  }
+});
+

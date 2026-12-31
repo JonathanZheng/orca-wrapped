@@ -43,6 +43,12 @@ test('draws a 1080 by 1920 card with the type, the picked numbers and the discla
   assert.doesNotMatch(text, /CANARY|186|420/);
 });
 
+test('the card of a one year story names the year', () => {
+  const canvas = fakeCanvas();
+  draw(canvas, [], { ...demo, year: 2025 });
+  assert.ok(canvas.written.includes('Orca Wrapped 2025'), canvas.written.join(' | '));
+});
+
 test('draws a card even with no data', () => {
   const canvas = fakeCanvas();
   draw(canvas, [], empty);
